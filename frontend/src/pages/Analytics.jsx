@@ -1,267 +1,531 @@
-import React from 'react'
+import React, { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { 
-  BarChart3,
-  TrendingUp,
-  Users,
-  MessageSquare,
-  DollarSign,
-  Target,
-  Calendar,
-  Award
+  BarChart3, TrendingUp, Users, MessageSquare, Eye, 
+  DollarSign, Target, Calendar, Download, RefreshCw
 } from 'lucide-react'
-import StatsCard from '../components/UI/StatsCard'
-import { CampaignPerformanceChart, EngagementTrendChart, PlatformDistributionChart } from '../components/Charts/PerformanceChart'
+import { 
+  LineChart, Line, AreaChart, Area, BarChart, Bar, 
+  PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, 
+  Tooltip, Legend, ResponsiveContainer 
+} from 'recharts'
+import { useCampaign } from '../contexts/CampaignContext'
+import toast from 'react-hot-toast'
 
 const Analytics = () => {
-  // Mock data for analytics dashboard
-  const overallStats = [
-    {
-      title: 'Total Campaigns',
-      value: '12',
-      subtitle: 'All time',
-      icon: <Target className="w-6 h-6" />,
-      trend: { value: 25, label: 'vs last month' }
-    },
-    {
-      title: 'Active Influencers',
-      value: '47',
-      subtitle: 'Engaged this month',
-      icon: <Users className="w-6 h-6" />,
-      trend: { value: 18, label: 'vs last month' }
-    },
-    {
-      title: 'Avg. Response Rate',
-      value: '42%',
-      subtitle: 'Across all campaigns',
-      icon: <MessageSquare className="w-6 h-6" />,
-      trend: { value: 8, label: 'vs last month' }
-    },
-    {
-      title: 'Total ROI',
-      value: '4.2x',
-      subtitle: 'Average return',
-      icon: <DollarSign className="w-6 h-6" />,
-      trend: { value: 15, label: 'vs last month' }
+  const { campaigns } = useCampaign()
+  const [analytics, setAnalytics] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [timeRange, setTimeRange] = useState('30d')
+  const [selectedMetric, setSelectedMetric] = useState('engagement')
+
+  useEffect(() => {
+    fetchAnalytics()
+  }, [timeRange])
+
+  const fetchAnalytics = async () => {
+    try {
+      const response = await fetch('http://localhost:8000/api/analytics/overview')
+      const data = await response.json()
+      
+      if (data.success) {
+        setAnalytics(data.data)
+      }
+    } catch (error) {
+      console.error('Error fetching analytics:', error)
+      toast.error('Failed to load analytics')
+    } finally {
+      setLoading(false)
     }
+  }
+
+  const downloadCSV = () => {
+    const csvData = [
+      ['Metric', 'Value'],
+      ['Total Reach', analytics ? analytics.total_reach : 0],
+      ['Engagement Rate', analytics ? (analytics.engagement_rate * 100).toFixed(1) + '%' : '0%'],
+      ['Messages Sent', analytics ? analytics.messages_sent : 0],
+      ['Collaborations', analytics ? analytics.confirmed_collaborations : 0],
+      [''],
+      ['Campaign Performance'],
+      ['Campaign', 'Impressions', 'Clicks', 'Conversions'],
+      ...campaignPerformance.map(c => [c.name, c.impressions, c.clicks, c.conversions]),
+      [''],
+      ['Platform Distribution'],
+      ['Platform', 'Percentage'],
+      ...platformData.map(p => [p.name, p.value + '%'])
+    ]
+    
+    const csvContent = csvData.map(row => row.join(',')).join('\n')
+    const blob = new Blob([csvContent], { type: 'text/csv' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `analytics-report-${new Date().toISOString().split('T')[0]}.csv`
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+    toast.success('CSV report downloaded!')
+  }
+
+  const downloadPDF = () => {
+    const element = document.createElement('div')
+    element.innerHTML = `
+      <div style="font-family: Arial, sans-serif; padding: 20px;">
+        <h1 style="color: #1e293b; margin-bottom: 20px;">InfluenceHub Analytics Report</h1>
+        <p style="color: #64748b; margin-bottom: 30px;">Generated on ${new Date().toLocaleDateString()}</p>
+        
+        <div style="margin-bottom: 30px;">
+          <h2 style="color: #1e293b; margin-bottom: 15px;">Key Metrics</h2>
+          <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px;">
+            <div style="border: 1px solid #e2e8f0; padding: 15px; border-radius: 8px;">
+              <h3 style="color: #64748b; font-size: 14px; margin: 0;">Total Reach</h3>
+              <p style="font-size: 24px; font-weight: bold; color: #1e293b; margin: 5px 0;">${analytics ? (analytics.total_reach / 1000).toFixed(0) + 'K' : '0'}</p>
+            </div>
+            <div style="border: 1px solid #e2e8f0; padding: 15px; border-radius: 8px;">
+              <h3 style="color: #64748b; font-size: 14px; margin: 0;">Engagement Rate</h3>
+              <p style="font-size: 24px; font-weight: bold; color: #1e293b; margin: 5px 0;">${analytics ? (analytics.engagement_rate * 100).toFixed(1) + '%' : '0%'}</p>
+            </div>
+            <div style="border: 1px solid #e2e8f0; padding: 15px; border-radius: 8px;">
+              <h3 style="color: #64748b; font-size: 14px; margin: 0;">Messages Sent</h3>
+              <p style="font-size: 24px; font-weight: bold; color: #1e293b; margin: 5px 0;">${analytics ? analytics.messages_sent : '0'}</p>
+            </div>
+            <div style="border: 1px solid #e2e8f0; padding: 15px; border-radius: 8px;">
+              <h3 style="color: #64748b; font-size: 14px; margin: 0;">Collaborations</h3>
+              <p style="font-size: 24px; font-weight: bold; color: #1e293b; margin: 5px 0;">${analytics ? analytics.confirmed_collaborations : '0'}</p>
+            </div>
+          </div>
+        </div>
+        
+        <div style="margin-bottom: 30px;">
+          <h2 style="color: #1e293b; margin-bottom: 15px;">Campaign Performance</h2>
+          <table style="width: 100%; border-collapse: collapse;">
+            <thead>
+              <tr style="background-color: #f8fafc;">
+                <th style="border: 1px solid #e2e8f0; padding: 10px; text-align: left;">Campaign</th>
+                <th style="border: 1px solid #e2e8f0; padding: 10px; text-align: left;">Impressions</th>
+                <th style="border: 1px solid #e2e8f0; padding: 10px; text-align: left;">Clicks</th>
+                <th style="border: 1px solid #e2e8f0; padding: 10px; text-align: left;">Conversions</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${campaignPerformance.map(campaign => `
+                <tr>
+                  <td style="border: 1px solid #e2e8f0; padding: 10px;">${campaign.name}</td>
+                  <td style="border: 1px solid #e2e8f0; padding: 10px;">${campaign.impressions.toLocaleString()}</td>
+                  <td style="border: 1px solid #e2e8f0; padding: 10px;">${campaign.clicks.toLocaleString()}</td>
+                  <td style="border: 1px solid #e2e8f0; padding: 10px;">${campaign.conversions}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+        
+        <div>
+          <h2 style="color: #1e293b; margin-bottom: 15px;">Platform Distribution</h2>
+          <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px;">
+            ${platformData.map(platform => `
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <div style="width: 20px; height: 20px; background-color: ${platform.color}; border-radius: 4px;"></div>
+                <span>${platform.name}: ${platform.value}%</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+        
+        <div style="margin-top: 40px; padding-top: 20px; border-top: 1px solid #e2e8f0; text-align: center; color: #64748b;">
+          <p>Generated by InfluenceHub Analytics Platform</p>
+        </div>
+      </div>
+    `
+    
+    const opt = {
+      margin: 1,
+      filename: `analytics-report-${new Date().toISOString().split('T')[0]}.pdf`,
+      image: { type: 'jpeg', quality: 0.98 },
+      html2canvas: { scale: 2 },
+      jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
+    }
+    
+    // Use html2pdf library
+    if (window.html2pdf) {
+      window.html2pdf().set(opt).from(element).save()
+      toast.success('PDF report downloaded successfully!')
+    } else {
+      // Fallback: create a simple text file
+      const reportText = `
+InfluenceHub Analytics Report
+Generated: ${new Date().toLocaleDateString()}
+
+Key Metrics:
+- Total Reach: ${analytics ? (analytics.total_reach / 1000).toFixed(0) + 'K' : '0'}
+- Engagement Rate: ${analytics ? (analytics.engagement_rate * 100).toFixed(1) + '%' : '0%'}
+- Messages Sent: ${analytics ? analytics.messages_sent : '0'}
+- Collaborations: ${analytics ? analytics.confirmed_collaborations : '0'}
+
+Campaign Performance:
+${campaignPerformance.map(c => `- ${c.name}: ${c.impressions.toLocaleString()} impressions, ${c.clicks.toLocaleString()} clicks, ${c.conversions} conversions`).join('\n')}
+
+Platform Distribution:
+${platformData.map(p => `- ${p.name}: ${p.value}%`).join('\n')}
+      `
+      
+      const blob = new Blob([reportText], { type: 'text/plain' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `analytics-report-${new Date().toISOString().split('T')[0]}.txt`
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      URL.revokeObjectURL(url)
+      toast.success('Analytics report downloaded!')
+    }
+  }
+
+  // Use data from analytics API
+  const engagementData = analytics?.engagement_trends || []
+  const platformData = analytics?.platform_distribution || []
+  const campaignPerformance = analytics?.campaign_performance || []
+
+  const influencerPerformance = [
+    { name: 'Emma J.', followers: 45200, engagement: 4.2, roi: 285 },
+    { name: 'Sam W.', followers: 125000, engagement: 3.8, roi: 320 },
+    { name: 'Jessica B.', followers: 28400, engagement: 5.1, roi: 410 },
+    { name: 'Alex C.', followers: 89000, engagement: 4.5, roi: 365 }
   ]
 
-  const platformPerformance = [
-    { platform: 'Instagram', campaigns: 8, responseRate: 45, avgEngagement: 4.2 },
-    { platform: 'YouTube', campaigns: 3, responseRate: 38, avgEngagement: 3.8 },
-    { platform: 'TikTok', campaigns: 5, responseRate: 52, avgEngagement: 5.1 },
-    { platform: 'Twitter', campaigns: 2, responseRate: 28, avgEngagement: 2.4 }
-  ]
+  const StatCard = ({ title, value, change, icon: Icon, color = 'purple' }) => (
+    <motion.div
+      initial={{ opacity: 0, scale: 0.9 }}
+      animate={{ opacity: 1, scale: 1 }}
+      whileHover={{ scale: 1.02, y: -2 }}
+      className="bg-white rounded-2xl p-6 shadow-lg border border-slate-200 hover:shadow-xl transition-all duration-300"
+    >
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-slate-600 text-sm font-medium">{title}</p>
+          <p className="text-3xl font-bold text-slate-900 mt-2">{value}</p>
+          {change && (
+            <div className={`flex items-center space-x-1 mt-2 ${
+              change > 0 ? 'text-green-600' : 'text-red-600'
+            }`}>
+              <TrendingUp className={`w-4 h-4 ${change < 0 ? 'rotate-180' : ''}`} />
+              <span className="text-sm font-medium">
+                {change > 0 ? '+' : ''}{change}% vs last month
+              </span>
+            </div>
+          )}
+        </div>
+        <div className={`w-12 h-12 bg-gradient-to-r from-${color}-500 to-${color}-600 rounded-xl flex items-center justify-center`}>
+          <Icon className="w-6 h-6 text-white" />
+        </div>
+      </div>
+    </motion.div>
+  )
 
-  const topPerformingCampaigns = [
-    { name: 'EcoGlow Skincare', influencers: 15, responses: 8, collaborations: 5, roi: 6.2 },
-    { name: 'TechGadgets Launch', influencers: 12, responses: 6, collaborations: 4, roi: 5.8 },
-    { name: 'Fitness App', influencers: 8, responses: 5, collaborations: 3, roi: 4.5 },
-    { name: 'Sustainable Fashion', influencers: 10, responses: 4, collaborations: 2, roi: 3.2 }
-  ]
+  const ChartCard = ({ title, children, actions }) => (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="bg-white rounded-2xl p-6 shadow-lg border border-slate-200"
+    >
+      <div className="flex items-center justify-between mb-6">
+        <h3 className="text-xl font-bold text-slate-900">{title}</h3>
+        {actions && <div className="flex space-x-2">{actions}</div>}
+      </div>
+      {children}
+    </motion.div>
+  )
 
-  const campaignPerformanceData = [
-    { name: 'Jan', value: 65 },
-    { name: 'Feb', value: 78 },
-    { name: 'Mar', value: 82 },
-    { name: 'Apr', value: 91 },
-    { name: 'May', value: 88 },
-    { name: 'Jun', value: 95 }
-  ]
-
-  const engagementTrendData = [
-    { date: 'Week 1', engagement: 4.2, responses: 35 },
-    { date: 'Week 2', engagement: 4.8, responses: 42 },
-    { date: 'Week 3', engagement: 5.1, responses: 48 },
-    { date: 'Week 4', engagement: 4.9, responses: 52 }
-  ]
-
-  const platformDistributionData = [
-    { name: 'Instagram', value: 45 },
-    { name: 'TikTok', value: 30 },
-    { name: 'YouTube', value: 15 },
-    { name: 'Twitter', value: 10 }
-  ]
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-slate-50 py-8 px-4">
+        <div className="container mx-auto max-w-7xl">
+          <div className="animate-pulse space-y-8">
+            <div className="h-8 bg-slate-200 rounded w-1/4"></div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              {[...Array(4)].map((_, i) => (
+                <div key={i} className="h-32 bg-slate-200 rounded-2xl"></div>
+              ))}
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              {[...Array(4)].map((_, i) => (
+                <div key={i} className="h-64 bg-slate-200 rounded-2xl"></div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   return (
-    <div className="min-h-screen py-8 px-4">
+    <div className="min-h-screen bg-slate-50 py-8 px-4">
       <div className="container mx-auto max-w-7xl">
-        {/* Header */}
         <motion.div
-          initial={{ opacity: 0, y: -20 }}
+          initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="glass-card p-6 mb-8"
+          className="flex items-center justify-between mb-8"
+        >
+          <div>
+            <h1 className="text-4xl font-bold text-slate-900 mb-2">Analytics Dashboard</h1>
+            <p className="text-xl text-slate-600">Track your campaign performance and ROI</p>
+          </div>
+          <div className="flex space-x-4">
+            <select
+              value={timeRange}
+              onChange={(e) => setTimeRange(e.target.value)}
+              className="px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+            >
+              <option value="7d">Last 7 days</option>
+              <option value="30d">Last 30 days</option>
+              <option value="90d">Last 90 days</option>
+              <option value="1y">Last year</option>
+            </select>
+            <button
+              onClick={fetchAnalytics}
+              className="bg-gradient-to-r from-purple-600 to-pink-600 text-white px-4 py-2 rounded-lg font-semibold hover:from-purple-700 hover:to-pink-700 transition-all flex items-center space-x-2"
+            >
+              <RefreshCw className="w-4 h-4" />
+              <span>Refresh</span>
+            </button>
+          </div>
+        </motion.div>
+
+        {/* Key Metrics */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+          <StatCard
+            title="Total Reach"
+            value={analytics ? `${(analytics.total_reach / 1000).toFixed(0)}K` : '0'}
+            change={12.5}
+            icon={Eye}
+            color="blue"
+          />
+          <StatCard
+            title="Engagement Rate"
+            value={analytics ? `${(analytics.engagement_rate * 100).toFixed(1)}%` : '0%'}
+            change={8.3}
+            icon={TrendingUp}
+            color="green"
+          />
+          <StatCard
+            title="Messages Sent"
+            value={analytics ? analytics.messages_sent.toString() : '0'}
+            change={-2.1}
+            icon={MessageSquare}
+            color="purple"
+          />
+          <StatCard
+            title="Collaborations"
+            value={analytics ? analytics.confirmed_collaborations.toString() : '0'}
+            change={15.7}
+            icon={Users}
+            color="pink"
+          />
+        </div>
+
+        {/* Charts Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+          <ChartCard 
+            title="Engagement Trends"
+            actions={
+              <select
+                value={selectedMetric}
+                onChange={(e) => setSelectedMetric(e.target.value)}
+                className="px-3 py-1 border border-slate-300 rounded text-sm"
+              >
+                <option value="engagement">Engagement</option>
+                <option value="reach">Reach</option>
+                <option value="impressions">Impressions</option>
+              </select>
+            }
+          >
+            <ResponsiveContainer width="100%" height={300}>
+              <AreaChart data={engagementData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                <XAxis dataKey="name" stroke="#64748b" />
+                <YAxis stroke="#64748b" />
+                <Tooltip 
+                  contentStyle={{ 
+                    backgroundColor: 'white', 
+                    border: '1px solid #e2e8f0',
+                    borderRadius: '8px'
+                  }}
+                />
+                <Area
+                  type="monotone"
+                  dataKey={selectedMetric}
+                  stroke="#8b5cf6"
+                  fill="url(#colorGradient)"
+                  strokeWidth={2}
+                />
+                <defs>
+                  <linearGradient id="colorGradient" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.3}/>
+                    <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0}/>
+                  </linearGradient>
+                </defs>
+              </AreaChart>
+            </ResponsiveContainer>
+          </ChartCard>
+
+          <ChartCard title="Platform Distribution">
+            <ResponsiveContainer width="100%" height={300}>
+              <PieChart>
+                <Pie
+                  data={platformData}
+                  cx="50%"
+                  cy="50%"
+                  outerRadius={100}
+                  fill="#8884d8"
+                  dataKey="value"
+                  label={({ name, value }) => `${name}: ${value}%`}
+                >
+                  {platformData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.color} />
+                  ))}
+                </Pie>
+                <Tooltip />
+              </PieChart>
+            </ResponsiveContainer>
+          </ChartCard>
+
+          <ChartCard title="Campaign Performance">
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={campaignPerformance}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                <XAxis dataKey="name" stroke="#64748b" />
+                <YAxis stroke="#64748b" />
+                <Tooltip 
+                  contentStyle={{ 
+                    backgroundColor: 'white', 
+                    border: '1px solid #e2e8f0',
+                    borderRadius: '8px'
+                  }}
+                />
+                <Bar dataKey="impressions" fill="#8b5cf6" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="clicks" fill="#ec4899" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </ChartCard>
+
+          <ChartCard title="Top Influencers ROI">
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={influencerPerformance} layout="horizontal">
+                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                <XAxis type="number" stroke="#64748b" />
+                <YAxis dataKey="name" type="category" stroke="#64748b" width={80} />
+                <Tooltip 
+                  contentStyle={{ 
+                    backgroundColor: 'white', 
+                    border: '1px solid #e2e8f0',
+                    borderRadius: '8px'
+                  }}
+                />
+                <Bar dataKey="roi" fill="#10b981" radius={[0, 4, 4, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </ChartCard>
+        </div>
+
+        {/* Detailed Tables */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <ChartCard 
+            title="Recent Campaigns"
+            actions={
+              <button className="text-purple-600 hover:text-purple-700 text-sm font-medium">
+                View All
+              </button>
+            }
+          >
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-slate-200">
+                    <th className="text-left py-3 text-sm font-semibold text-slate-600">Campaign</th>
+                    <th className="text-left py-3 text-sm font-semibold text-slate-600">Status</th>
+                    <th className="text-left py-3 text-sm font-semibold text-slate-600">ROI</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {campaignPerformance.map((campaign, index) => (
+                    <tr key={index} className="border-b border-slate-100">
+                      <td className="py-3 text-sm text-slate-900">{campaign.name}</td>
+                      <td className="py-3">
+                        <span className="px-2 py-1 bg-green-100 text-green-700 rounded-full text-xs">
+                          Active
+                        </span>
+                      </td>
+                      <td className="py-3 text-sm font-semibold text-slate-900">
+                        {((campaign.conversions / campaign.impressions) * 100).toFixed(2)}%
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </ChartCard>
+
+          <ChartCard 
+            title="Top Performing Influencers"
+            actions={
+              <button className="text-purple-600 hover:text-purple-700 text-sm font-medium">
+                View All
+              </button>
+            }
+          >
+            <div className="space-y-4">
+              {influencerPerformance.map((influencer, index) => (
+                <div key={index} className="flex items-center justify-between p-3 bg-slate-50 rounded-lg">
+                  <div className="flex items-center space-x-3">
+                    <div className="w-10 h-10 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full flex items-center justify-center text-white font-bold">
+                      {influencer.name.charAt(0)}
+                    </div>
+                    <div>
+                      <p className="font-semibold text-slate-900">{influencer.name}</p>
+                      <p className="text-sm text-slate-600">
+                        {(influencer.followers / 1000).toFixed(0)}K followers
+                      </p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-semibold text-slate-900">{influencer.engagement}%</p>
+                    <p className="text-sm text-slate-600">Engagement</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </ChartCard>
+        </div>
+
+        {/* Export Section */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mt-8 bg-white rounded-2xl p-6 shadow-lg border border-slate-200"
         >
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-3xl font-bold text-white">Analytics Dashboard</h1>
-              <p className="text-white/70">
-                Comprehensive insights across all your influencer campaigns
-              </p>
+              <h3 className="text-xl font-bold text-slate-900 mb-2">Export Analytics</h3>
+              <p className="text-slate-600">Download detailed reports for your campaigns</p>
             </div>
-            <div className="flex items-center space-x-2 text-white/60">
-              <BarChart3 className="w-5 h-5" />
-              <span>Real-time Data</span>
-            </div>
-          </div>
-        </motion.div>
-
-        {/* Overall Stats */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8"
-        >
-          {overallStats.map((stat, index) => (
-            <StatsCard key={index} {...stat} />
-          ))}
-        </motion.div>
-
-        {/* Charts Section */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-          <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.2 }}
-            className="glass-card p-6"
-          >
-            <h2 className="text-2xl font-bold text-white mb-6 flex items-center">
-              <BarChart3 className="w-6 h-6 mr-2 text-blue-400" />
-              Campaign Performance
-            </h2>
-            <CampaignPerformanceChart data={campaignPerformanceData} />
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.3 }}
-            className="glass-card p-6"
-          >
-            <h2 className="text-2xl font-bold text-white mb-6 flex items-center">
-              <TrendingUp className="w-6 h-6 mr-2 text-green-400" />
-              Engagement Trends
-            </h2>
-            <EngagementTrendChart data={engagementTrendData} />
-          </motion.div>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.4 }}
-            className="glass-card p-6"
-          >
-            <h2 className="text-2xl font-bold text-white mb-6 flex items-center">
-              <Target className="w-6 h-6 mr-2 text-purple-400" />
-              Platform Distribution
-            </h2>
-            <PlatformDistributionChart data={platformDistributionData} />
-          </motion.div>
-
-          <div className="lg:col-span-2">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.5 }}
-              className="glass-card p-6"
-            >
-              <h2 className="text-2xl font-bold text-white mb-6">Top Performing Campaigns</h2>
-              <div className="space-y-4">
-                {topPerformingCampaigns.map((campaign, index) => (
-                  <div key={campaign.name} className="p-4 bg-white/5 rounded-lg">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="text-white font-semibold">{campaign.name}</div>
-                      <div className="badge-success">{campaign.roi}x ROI</div>
-                    </div>
-                    <div className="grid grid-cols-3 gap-4 text-center">
-                      <div>
-                        <div className="text-white font-semibold">{campaign.influencers}</div>
-                        <div className="text-white/60 text-xs">Influencers</div>
-                      </div>
-                      <div>
-                        <div className="text-white font-semibold">{campaign.responses}</div>
-                        <div className="text-white/60 text-xs">Responses</div>
-                      </div>
-                      <div>
-                        <div className="text-white font-semibold">{campaign.collaborations}</div>
-                        <div className="text-white/60 text-xs">Collaborations</div>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </motion.div>
-          </div>
-        </div>
-
-        {/* Real-time Metrics */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.6 }}
-          className="glass-card p-6 mb-8"
-        >
-          <h2 className="text-2xl font-bold text-white mb-6 flex items-center">
-            <Calendar className="w-6 h-6 mr-2 text-yellow-400" />
-            Real-time Campaign Metrics
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-            <div className="text-center p-4 bg-white/5 rounded-lg">
-              <div className="text-3xl font-bold text-green-400 mb-2">+15%</div>
-              <div className="text-white/70 text-sm">Response Rate (24h)</div>
-            </div>
-            <div className="text-center p-4 bg-white/5 rounded-lg">
-              <div className="text-3xl font-bold text-blue-400 mb-2">2.3K</div>
-              <div className="text-white/70 text-sm">New Followers</div>
-            </div>
-            <div className="text-center p-4 bg-white/5 rounded-lg">
-              <div className="text-3xl font-bold text-purple-400 mb-2">$4.2K</div>
-              <div className="text-white/70 text-sm">Revenue Generated</div>
-            </div>
-            <div className="text-center p-4 bg-white/5 rounded-lg">
-              <div className="text-3xl font-bold text-yellow-400 mb-2">8</div>
-              <div className="text-white/70 text-sm">Active Campaigns</div>
-            </div>
-          </div>
-        </motion.div>
-
-        {/* Insights & Recommendations */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.7 }}
-          className="glass-card p-6"
-        >
-          <h2 className="text-2xl font-bold text-white mb-6 flex items-center">
-            <Award className="w-6 h-6 mr-2 text-blue-400" />
-            AI Insights & Recommendations
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="bg-white/5 rounded-lg p-4">
-              <div className="flex items-center space-x-2 mb-3">
-                <TrendingUp className="w-5 h-5 text-green-400" />
-                <h3 className="text-white font-semibold">What's Working</h3>
-              </div>
-              <ul className="text-white/70 space-y-2 text-sm">
-                <li>• TikTok campaigns are generating 52% response rates</li>
-                <li>• Micro-influencers are delivering 6.2x average ROI</li>
-                <li>• Personalized outreach has 3x higher conversion</li>
-              </ul>
-            </div>
-            
-            <div className="bg-white/5 rounded-lg p-4">
-              <div className="flex items-center space-x-2 mb-3">
-                <Target className="w-5 h-5 text-blue-400" />
-                <h3 className="text-white font-semibold">Recommendations</h3>
-              </div>
-              <ul className="text-white/70 space-y-2 text-sm">
-                <li>• Increase TikTok budget by 30% for higher returns</li>
-                <li>• Focus on sustainability niche for better engagement</li>
-                <li>• Test video content for 25% higher response rates</li>
-              </ul>
+            <div className="flex space-x-3">
+              <button 
+                onClick={downloadCSV}
+                className="bg-slate-100 text-slate-700 px-4 py-2 rounded-lg font-semibold hover:bg-slate-200 transition-colors flex items-center space-x-2"
+              >
+                <Download className="w-4 h-4" />
+                <span>Export CSV</span>
+              </button>
+              <button 
+                onClick={downloadPDF}
+                className="bg-gradient-to-r from-purple-600 to-pink-600 text-white px-4 py-2 rounded-lg font-semibold hover:from-purple-700 hover:to-pink-700 transition-all flex items-center space-x-2"
+              >
+                <Download className="w-4 h-4" />
+                <span>Export PDF</span>
+              </button>
             </div>
           </div>
         </motion.div>

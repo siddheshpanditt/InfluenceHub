@@ -10,41 +10,65 @@ const Navbar = () => {
   const [isOpen, setIsOpen] = React.useState(false)
   const [showUserMenu, setShowUserMenu] = React.useState(false)
 
-  const navItems = [
-    { path: '/', label: 'Home' },
-    { path: '/search', label: 'Search' },
-    { path: '/marketplace', label: 'Marketplace' },
-    { path: '/ai-tools', label: 'AI Tools' }
-  ]
+  const getNavItems = () => {
+    if (!user) return [{ path: '/', label: 'Home' }]
+    
+    const userType = user.userType || 'company'
+    if (userType === 'company') {
+      return [
+        { path: '/company-dashboard', label: 'Dashboard' },
+        { path: '/setup', label: 'Create Campaign' },
+        { path: '/search', label: 'Find Influencers' },
+        { path: '/analytics', label: 'Analytics' },
+        { path: '/marketplace', label: 'Marketplace' },
+        { path: '/portfolios', label: 'Portfolios' },
+        { path: '/messages', label: 'Messages' },
+        { path: '/calendar', label: 'Calendar' },
+        { path: '/ai-tools', label: 'AI Tools' }
+      ]
+    } else {
+      return [
+        { path: '/influencer-dashboard', label: 'Dashboard' },
+        { path: '/marketplace', label: 'Find Brands' },
+        { path: '/portfolios', label: 'Portfolios' },
+        { path: '/messages', label: 'Messages' },
+        { path: '/analytics', label: 'My Analytics' },
+        { path: '/calendar', label: 'Calendar' },
+        { path: '/ai-tools', label: 'AI Tools' }
+      ]
+    }
+  }
+  
+  const navItems = getNavItems()
 
   return (
     <motion.nav 
       initial={{ y: -100 }}
       animate={{ y: 0 }}
       transition={{ duration: 0.5 }}
-      className="modern-card border-b border-slate-200 sticky top-0 z-50 backdrop-blur-md"
+      className="bg-white/95 backdrop-blur-md border-b border-slate-200/50 sticky top-0 z-50 shadow-sm"
     >
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16">
           <Link to="/" className="flex items-center space-x-3 group">
             <motion.div 
               whileHover={{ scale: 1.1, rotate: 5 }}
-              className="flex items-center justify-center w-10 h-10 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-lg shadow-lg transition-all duration-200 animate-pulse-glow"
+              className="flex items-center justify-center w-12 h-12 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-2xl shadow-lg transition-all duration-200 animate-pulse-glow"
             >
               <Rocket className="w-6 h-6 text-white" />
             </motion.div>
             <div className="flex items-center space-x-1">
               <motion.span 
                 whileHover={{ scale: 1.05 }}
-                className="text-xl font-bold text-slate-900 text-glow"
+                className="text-2xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent"
               >
-                ICY
+                InfluenceHub
               </motion.span>
             </div>
           </Link>
 
           <div className="hidden md:flex items-center space-x-8">
-            {navItems.map((item, index) => (
+            {user && navItems.map((item, index) => (
               <motion.div
                 key={item.path}
                 initial={{ opacity: 0, y: -20 }}
@@ -67,31 +91,32 @@ const Navbar = () => {
                 </Link>
               </motion.div>
             ))}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.6 }}
-            >
-              <Link 
-                to="/setup" 
-                className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-medium px-4 py-2 rounded-lg transition-all duration-200 text-sm hover-lift"
+            {user?.userType === 'company' && (
+              <motion.div
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 0.6 }}
               >
-                New Campaign
-              </Link>
-            </motion.div>
+                <Link 
+                  to="/setup" 
+                  className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-medium px-4 py-2 rounded-lg transition-all duration-200 text-sm hover-lift"
+                >
+                  New Campaign
+                </Link>
+              </motion.div>
+            )}
             
-            <div className="relative">
-              <button
-                onClick={() => setShowUserMenu(!showUserMenu)}
-                className="flex items-center space-x-2 bg-white/80 hover:bg-white border border-slate-300 text-slate-700 px-4 py-2 rounded-lg transition-colors duration-200"
-              >
-                <img 
-                  src={user?.avatar} 
-                  alt={user?.name}
-                  className="w-6 h-6 rounded-full"
-                />
-                <span className="text-sm font-medium">{user?.name}</span>
-              </button>
+            {user && (
+              <div className="relative">
+                <button
+                  onClick={() => setShowUserMenu(!showUserMenu)}
+                  className="flex items-center space-x-2 bg-white/80 hover:bg-white border border-slate-300 text-slate-700 px-4 py-2 rounded-lg transition-colors duration-200"
+                >
+                  <div className="w-6 h-6 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 flex items-center justify-center text-white text-xs font-bold">
+                    {user.name?.charAt(0) || 'U'}
+                  </div>
+                  <span className="text-sm font-medium">{user.name || 'User'}</span>
+                </button>
               
               <AnimatePresence>
                 {showUserMenu && (
@@ -103,8 +128,8 @@ const Navbar = () => {
                     className="absolute right-0 top-full mt-2 w-48 bg-white border border-slate-200 rounded-lg shadow-lg z-50"
                   >
                     <div className="p-3 border-b border-slate-200">
-                      <p className="text-slate-900 font-semibold">{user?.name}</p>
-                      <p className="text-slate-600 text-sm">{user?.email}</p>
+                      <p className="text-slate-900 font-semibold">{user?.name || 'User'}</p>
+                      <p className="text-slate-600 text-sm">{user?.email || 'user@example.com'}</p>
                     </div>
                     <motion.button
                       whileHover={{ backgroundColor: 'rgb(248 250 252)' }}
@@ -120,7 +145,8 @@ const Navbar = () => {
                   </motion.div>
                 )}
               </AnimatePresence>
-            </div>
+              </div>
+            )}
           </div>
 
           <button
@@ -140,7 +166,7 @@ const Navbar = () => {
               transition={{ duration: 0.3 }}
               className="md:hidden py-4 border-t border-slate-200"
             >
-            {navItems.map((item) => (
+            {user && navItems.map((item) => (
               <Link
                 key={item.path}
                 to={item.path}
@@ -150,24 +176,24 @@ const Navbar = () => {
                 {item.label}
               </Link>
             ))}
-            <Link
-              to="/setup"
-              className="block mt-4 btn-primary text-center text-sm px-4 py-2"
-              onClick={() => setIsOpen(false)}
-            >
-              New Campaign
-            </Link>
+            {user?.userType === 'company' && (
+              <Link
+                to="/setup"
+                className="block mt-4 btn-primary text-center text-sm px-4 py-2"
+                onClick={() => setIsOpen(false)}
+              >
+                New Campaign
+              </Link>
+            )}
             
             <div className="mt-4 pt-4 border-t border-slate-200">
               <div className="flex items-center space-x-2 mb-2">
-                <img 
-                  src={user?.avatar} 
-                  alt={user?.name}
-                  className="w-8 h-8 rounded-full"
-                />
+                <div className="w-8 h-8 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 flex items-center justify-center text-white text-sm font-bold">
+                  {user?.name?.charAt(0) || 'U'}
+                </div>
                 <div>
-                  <p className="text-slate-900 font-semibold text-sm">{user?.name}</p>
-                  <p className="text-slate-600 text-xs">{user?.email}</p>
+                  <p className="text-slate-900 font-semibold text-sm">{user?.name || 'User'}</p>
+                  <p className="text-slate-600 text-xs">{user?.email || 'user@example.com'}</p>
                 </div>
               </div>
               <button

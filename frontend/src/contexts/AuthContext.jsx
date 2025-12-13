@@ -41,31 +41,26 @@ export const AuthProvider = ({ children }) => {
     dispatch({ type: 'SET_LOADING', payload: false })
   }, [])
 
-  const login = async (email, password) => {
+  const login = async (email, password, userType = 'company') => {
     dispatch({ type: 'SET_LOADING', payload: true })
     
     // Mock authentication
     await new Promise(resolve => setTimeout(resolve, 1000))
     
-    if (email === 'demo@icy.com' && password === 'demo123') {
-      const user = {
-        id: 1,
-        email: 'demo@icy.com',
-        name: 'Demo User',
-        company: 'Demo Company',
-        avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop&crop=face'
-      }
-      
-      localStorage.setItem('icy-token', 'demo-token')
-      localStorage.setItem('icy-user', JSON.stringify(user))
-      dispatch({ type: 'SET_USER', payload: user })
-      toast.success('Welcome back!')
-      return true
+    const user = {
+      id: Date.now(),
+      email: email,
+      name: email.split('@')[0],
+      userType: userType,
+      company: userType === 'company' ? email.split('@')[0] + ' Company' : null,
+      avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop&crop=face'
     }
     
-    dispatch({ type: 'SET_LOADING', payload: false })
-    toast.error('Invalid credentials. Use demo@icy.com / demo123')
-    return false
+    localStorage.setItem('icy-token', 'auth-token-' + Date.now())
+    localStorage.setItem('icy-user', JSON.stringify(user))
+    dispatch({ type: 'SET_USER', payload: user })
+    toast.success('Welcome to InfluenceHub!')
+    return true
   }
 
   const register = async (userData) => {
@@ -79,7 +74,7 @@ export const AuthProvider = ({ children }) => {
       avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop&crop=face'
     }
     
-    localStorage.setItem('icy-token', 'demo-token')
+    localStorage.setItem('icy-token', 'auth-token-' + Date.now())
     localStorage.setItem('icy-user', JSON.stringify(user))
     dispatch({ type: 'SET_USER', payload: user })
     toast.success('Account created successfully!')

@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InfluenceHub - AI Influencer Platform</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .theme-gradient {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const App = () => {
+            const [isLoggedIn, setIsLoggedIn] = useState(false);
+            const [userType, setUserType] = useState('');
+            const [currentPage, setCurrentPage] = useState('home');
+
+            const handleLogin = (type) => {
+                setIsLoggedIn(true);
+                setUserType(type);
+                setCurrentPage('dashboard');
+            };
+
+            const HomePage = () => (
+                <div className="theme-gradient min-h-screen flex items-center justify-center">
+                    <div className="text-center text-white">
+                        <h1 className="text-6xl font-bold mb-6">🎯 InfluenceHub</h1>
+                        <p className="text-xl mb-8">AI-Powered Influencer Marketing Platform</p>
+                        <div className="space-x-4">
+                            <button 
+                                onClick={() => handleLogin('company')}
+                                className="glass-card px-8 py-3 rounded-lg text-white hover:bg-white/20 transition-all"
+                            >
+                                Company Login
+                            </button>
+                            <button 
+                                onClick={() => handleLogin('influencer')}
+                                className="glass-card px-8 py-3 rounded-lg text-white hover:bg-white/20 transition-all"
+                            >
+                                Influencer Login
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+
+            const Dashboard = () => (
+                <div className="theme-gradient min-h-screen">
+                    <nav className="glass-card p-4 mb-8">
+                        <div className="flex justify-between items-center text-white">
+                            <h1 className="text-2xl font-bold">🎯 InfluenceHub</h1>
+                            <div className="space-x-4">
+                                <button onClick={() => setCurrentPage('dashboard')} className="hover:text-blue-200">Dashboard</button>
+                                <button onClick={() => setCurrentPage('ai-tools')} className="hover:text-blue-200">AI Tools</button>
+                                <button onClick={() => setCurrentPage('marketplace')} className="hover:text-blue-200">Marketplace</button>
+                                <button onClick={() => setCurrentPage('analytics')} className="hover:text-blue-200">Analytics</button>
+                                <button onClick={() => {setIsLoggedIn(false); setCurrentPage('home');}} className="hover:text-red-200">Logout</button>
+                            </div>
+                        </div>
+                    </nav>
+
+                    <div className="container mx-auto px-4">
+                        {currentPage === 'dashboard' && <DashboardContent />}
+                        {currentPage === 'ai-tools' && <AIToolsContent />}
+                        {currentPage === 'marketplace' && <MarketplaceContent />}
+                        {currentPage === 'analytics' && <AnalyticsContent />}
+                    </div>
+                </div>
+            );
+
+            const DashboardContent = () => (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div className="glass-card p-6 rounded-lg text-white">
+                        <h3 className="text-xl font-bold mb-4">📊 Campaign Stats</h3>
+                        <p>Active Campaigns: 12</p>
+                        <p>Total Reach: 2.5M</p>
+                        <p>Engagement Rate: 4.8%</p>
+                    </div>
+                    <div className="glass-card p-6 rounded-lg text-white">
+                        <h3 className="text-xl font-bold mb-4">🤖 AI Tools</h3>
+                        <p>Fraud Detection: 95% accuracy</p>
+                        <p>Message Generator: 32% higher response</p>
+                        <p>Content Generator: Ready</p>
+                    </div>
+                    <div className="glass-card p-6 rounded-lg text-white">
+                        <h3 className="text-xl font-bold mb-4">💰 Revenue</h3>
+                        <p>This Month: $45,230</p>
+                        <p>ROI: 340%</p>
+                        <p>Confirmed Deals: 28</p>
+                    </div>
+                </div>
+            );
+
+            const AIToolsContent = () => (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    {[
+                        '🛡️ Fraud Detection',
+                        '💬 Message Generator', 
+                        '📝 Content Generator',
+                        '#️⃣ Hashtag Generator',
+                        '👥 Audience Analyzer',
+                        '🔍 Competitor Analyzer',
+                        '💰 ROI Calculator',
+                        '📈 Trend Analyzer',
+                        '⚡ Performance Optimizer'
+                    ].map((tool, index) => (
+                        <div key={index} className="glass-card p-6 rounded-lg text-white hover:bg-white/20 cursor-pointer transition-all">
+                            <h3 className="text-lg font-bold">{tool}</h3>
+                            <p className="text-sm opacity-80 mt-2">AI-powered tool ready to use</p>
+                        </div>
+                    ))}
+                </div>
+            );
+
+            const MarketplaceContent = () => (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="glass-card p-6 rounded-lg text-white">
+                        <h3 className="text-xl font-bold mb-4">🏢 Brand Opportunities</h3>
+                        <div className="space-y-3">
+                            <div className="border-b border-white/20 pb-2">
+                                <p className="font-semibold">EcoBeauty Co</p>
+                                <p className="text-sm">$500-2000 • Beauty & Skincare</p>
+                            </div>
+                            <div className="border-b border-white/20 pb-2">
+                                <p className="font-semibold">TechFlow</p>
+                                <p className="text-sm">$1000-5000 • Technology</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="glass-card p-6 rounded-lg text-white">
+                        <h3 className="text-xl font-bold mb-4">🌟 Top Influencers</h3>
+                        <div className="space-y-3">
+                            <div className="border-b border-white/20 pb-2">
+                                <p className="font-semibold">Sarah Beauty</p>
+                                <p className="text-sm">45K followers • 4.2% engagement</p>
+                            </div>
+                            <div className="border-b border-white/20 pb-2">
+                                <p className="font-semibold">Tech Mike</p>
+                                <p className="text-sm">125K followers • 3.8% engagement</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+
+            const AnalyticsContent = () => (
+                <div className="glass-card p-6 rounded-lg text-white">
+                    <h3 className="text-2xl font-bold mb-6">📊 Analytics Dashboard</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                        <div className="text-center">
+                            <p className="text-3xl font-bold">125K</p>
+                            <p className="text-sm opacity-80">Total Reach</p>
+                        </div>
+                        <div className="text-center">
+                            <p className="text-3xl font-bold">4.5%</p>
+                            <p className="text-sm opacity-80">Engagement Rate</p>
+                        </div>
+                        <div className="text-center">
+                            <p className="text-3xl font-bold">24</p>
+                            <p className="text-sm opacity-80">Messages Sent</p>
+                        </div>
+                        <div className="text-center">
+                            <p className="text-3xl font-bold">8</p>
+                            <p className="text-sm opacity-80">Confirmed Collabs</p>
+                        </div>
+                    </div>
+                    <div className="bg-white/10 p-4 rounded">
+                        <p className="text-center">📈 Campaign Performance Chart</p>
+                        <p className="text-center text-sm opacity-80 mt-2">Real-time analytics powered by AI</p>
+                    </div>
+                </div>
+            );
+
+            return (
+                <div>
+                    {!isLoggedIn ? <HomePage /> : <Dashboard />}
+                </div>
+            );
+        };
+
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>

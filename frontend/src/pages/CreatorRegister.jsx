@@ -29,7 +29,7 @@ const CreatorRegister = () => {
             <div className="w-16 h-16 bg-gradient-to-r from-pink-500 to-purple-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
               <Camera className="w-8 h-8 text-white" />
             </div>
-            <h1 className="text-2xl font-bold text-slate-900 mb-2">Join as Creator</h1>
+            <h1 className="text-2xl font-bold text-slate-900 mb-2">Join as Influencer</h1>
             <p className="text-slate-600">Start collaborating with brands</p>
           </div>
 
@@ -144,7 +144,7 @@ const CreatorRegister = () => {
               disabled={loading}
               className="w-full bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-600 hover:to-purple-700 text-white font-medium py-3 px-4 rounded-lg transition-all duration-200"
             >
-              {loading ? 'Creating Account...' : 'Join ICY as Creator'}
+              {loading ? 'Creating Account...' : 'Join InfluenceHub as Influencer'}
             </button>
           </form>
 
@@ -156,7 +156,7 @@ const CreatorRegister = () => {
 
           <div className="mt-4 text-center">
             <p className="text-slate-600 text-sm">
-              Looking to hire creators? <Link to="/register" className="text-blue-600 font-semibold hover:text-blue-700">Brand Signup</Link>
+              Looking to hire influencers? <Link to="/register" className="text-blue-600 font-semibold hover:text-blue-700">Brand Signup</Link>
             </p>
           </div>
         </div>

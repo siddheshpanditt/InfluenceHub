@@ -1,337 +1,470 @@
 import React, { useState, useEffect } from 'react'
-import { Search, Filter, Users, Instagram, Youtube, Twitter, Eye, Shield, Calculator, MessageSquare, CheckCircle } from 'lucide-react'
-import { useCampaign } from '../contexts/CampaignContext'
-import { formatNumber } from '../utils/api'
-import { realCreators } from '../data/creators'
-import BrandFitScore from '../components/UI/BrandFitScore'
-import SmartTiming from '../components/AI/SmartTiming'
-import AutoFollowUp from '../components/AI/AutoFollowUp'
-import RelationshipManager from '../components/Relationship/RelationshipManager'
-import FraudDetector from '../components/AI/FraudDetector'
-import ReachCalculator from '../components/AI/ReachCalculator'
-import MessageGenerator from '../components/AI/MessageGenerator'
+import { motion, AnimatePresence } from 'framer-motion'
+import { 
+  Search, Filter, Star, MapPin, Users, TrendingUp, 
+  Instagram, Youtube, Twitter, Mail, Eye, Heart,
+  CheckCircle, BarChart3, MessageSquare, Send
+} from 'lucide-react'
+import toast from 'react-hot-toast'
 
 const InfluencerSearch = () => {
   const [searchTerm, setSearchTerm] = useState('')
-  const [selectedPlatform, setSelectedPlatform] = useState('all')
-  const [selectedCategory, setSelectedCategory] = useState('all')
-  const [selectedCreator, setSelectedCreator] = useState(null)
-  const [showFraudDetector, setShowFraudDetector] = useState(false)
-  const [showReachCalculator, setShowReachCalculator] = useState(false)
-  const [showMessageGenerator, setShowMessageGenerator] = useState(false)
-  const { influencers, searchInfluencers, loading } = useCampaign()
+  const [filters, setFilters] = useState({
+    platform: 'all',
+    niche: 'all',
+    minFollowers: '',
+    maxFollowers: '',
+    minEngagement: '',
+    location: 'all'
+  })
+  const [influencers, setInfluencers] = useState([])
+  const [loading, setLoading] = useState(false)
+  const [selectedInfluencer, setSelectedInfluencer] = useState(null)
+  const [showContactModal, setShowContactModal] = useState(false)
+  const [sortBy, setSortBy] = useState('brand_fit_score')
 
   useEffect(() => {
-    // Load influencers on component mount
     searchInfluencers()
-  }, [])
+  }, [filters, sortBy])
 
-  const creators = realCreators.map(creator => ({
-    id: creator.id,
-    name: creator.name,
-    handle: creator.handle,
-    platform: creator.platform,
-    followers: creator.followers >= 1000000 ? `${(creator.followers/1000000).toFixed(1)}M` : 
-               creator.followers >= 1000 ? `${(creator.followers/1000).toFixed(0)}K` : creator.followers.toString(),
-    engagement: `${creator.engagement}%`,
-    category: creator.category,
-    avatar: `https://images.unsplash.com/photo-${creator.id.includes('IN') ? '1507003211169-0a1dd7228f2d' : '1494790108755-2616b612b786'}?w=150`,
-    verified: creator.verified,
-    brandFit: Math.round(85 + Math.random() * 15),
-    rawFollowers: creator.followers,
-    rawEngagement: creator.engagement
-  }))
+  const searchInfluencers = async () => {
+    setLoading(true)
+    try {
+      const params = new URLSearchParams()
+      if (filters.platform !== 'all') params.append('platform', filters.platform)
+      if (filters.niche !== 'all') params.append('niche', filters.niche)
+      if (filters.minFollowers) params.append('min_followers', filters.minFollowers)
+      if (filters.maxFollowers) params.append('max_followers', filters.maxFollowers)
+      if (filters.minEngagement) params.append('min_engagement', filters.minEngagement)
 
-  const platforms = [
-    { id: 'all', name: 'All Platforms', icon: Users },
-    { id: 'instagram', name: 'Instagram', icon: Instagram },
-    { id: 'youtube', name: 'YouTube', icon: Youtube },
-    { id: 'tiktok', name: 'TikTok', icon: Users },
-    { id: 'twitter', name: 'Twitter', icon: Twitter }
-  ]
+      const response = await fetch(`http://localhost:8000/api/influencers?${params}`)
+      const data = await response.json()
+      
+      if (data.success) {
+        let sortedInfluencers = [...data.data]
+        
+        // Sort influencers
+        sortedInfluencers.sort((a, b) => {
+          switch (sortBy) {
+            case 'followers':
+              return b.followers - a.followers
+            case 'engagement_rate':
+              return b.engagement_rate - a.engagement_rate
+            case 'brand_fit_score':
+              return b.brand_fit_score - a.brand_fit_score
+            default:
+              return 0
+          }
+        })
+        
+        setInfluencers(sortedInfluencers)
+      }
+    } catch (error) {
+      console.error('Search error:', error)
+      toast.error('Failed to search influencers')
+    } finally {
+      setLoading(false)
+    }
+  }
 
-  const categories = [
-    'All Categories', 'Beauty', 'Comedy', 'Dance', 'Entertainment', 'Fashion', 'Fitness', 
-    'Food', 'Gaming', 'Health', 'Lifestyle', 'Motivation', 'Photography', 'Science', 
-    'Sports', 'Tech', 'Travel', 'Wellness', 'Business', 'Education', 'Finance'
-  ]
+  const sendEmail = async (emailData) => {
+    try {
+      const response = await fetch('http://localhost:8000/api/messages/send-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(emailData)
+      })
+      
+      const data = await response.json()
+      if (data.success) {
+        toast.success('Email sent successfully!')
+        setShowContactModal(false)
+      } else {
+        toast.error('Failed to send email')
+      }
+    } catch (error) {
+      console.error('Email error:', error)
+      toast.error('Failed to send email')
+    }
+  }
 
-  const filteredCreators = creators.filter(creator => {
-    const matchesSearch = creator.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         creator.handle.toLowerCase().includes(searchTerm.toLowerCase())
-    const matchesPlatform = selectedPlatform === 'all' || 
-                           creator.platform.toLowerCase() === selectedPlatform
-    const matchesCategory = selectedCategory === 'all' || 
-                           creator.category === selectedCategory
-    return matchesSearch && matchesPlatform && matchesCategory
-  })
+  const filteredInfluencers = influencers.filter(influencer =>
+    influencer.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    influencer.handle.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    influencer.niche.toLowerCase().includes(searchTerm.toLowerCase())
+  )
+
+  const InfluencerCard = ({ influencer }) => (
+    <motion.div
+      layout
+      initial={{ opacity: 0, scale: 0.9 }}
+      animate={{ opacity: 1, scale: 1 }}
+      whileHover={{ scale: 1.02, y: -5 }}
+      className="bg-white rounded-2xl p-6 shadow-lg border border-slate-200 hover:shadow-xl transition-all duration-300"
+    >
+      <div className="flex items-start justify-between mb-4">
+        <div className="flex items-center space-x-4">
+          <div className="relative">
+            <div className="w-16 h-16 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full flex items-center justify-center text-white text-xl font-bold">
+              {influencer.name.charAt(0)}
+            </div>
+            <div className="absolute -bottom-1 -right-1 w-6 h-6 bg-white rounded-full flex items-center justify-center">
+              {influencer.platform === 'instagram' && <Instagram className="w-4 h-4 text-pink-600" />}
+              {influencer.platform === 'youtube' && <Youtube className="w-4 h-4 text-red-600" />}
+              {influencer.platform === 'twitter' && <Twitter className="w-4 h-4 text-blue-600" />}
+            </div>
+          </div>
+          <div>
+            <h3 className="text-xl font-bold text-slate-900">{influencer.name}</h3>
+            <p className="text-slate-600">{influencer.handle}</p>
+            <div className="flex items-center space-x-2 mt-1">
+              <MapPin className="w-4 h-4 text-slate-400" />
+              <span className="text-sm text-slate-600">{influencer.location}</span>
+            </div>
+          </div>
+        </div>
+        <div className="text-right">
+          <div className="flex items-center space-x-1 mb-1">
+            <Star className="w-4 h-4 text-yellow-500 fill-current" />
+            <span className="text-sm font-semibold text-slate-900">
+              {influencer.brand_fit_score}%
+            </span>
+          </div>
+          <span className="text-xs text-slate-600">Brand Fit</span>
+        </div>
+      </div>
+
+      <div className="bg-slate-50 rounded-lg p-4 mb-4">
+        <p className="text-sm text-slate-700 font-medium mb-2">Niche: {influencer.niche}</p>
+        <div className="flex flex-wrap gap-2">
+          {influencer.content_style?.map((style, index) => (
+            <span key={index} className="px-2 py-1 bg-purple-100 text-purple-700 rounded-full text-xs">
+              {style}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-3 gap-4 mb-4">
+        <div className="text-center">
+          <div className="text-lg font-bold text-slate-900">
+            {influencer.followers >= 1000000 ? 
+              `${(influencer.followers / 1000000).toFixed(1)}M` :
+              `${(influencer.followers / 1000).toFixed(0)}K`
+            }
+          </div>
+          <div className="text-xs text-slate-600">Followers</div>
+        </div>
+        <div className="text-center">
+          <div className="text-lg font-bold text-slate-900">{influencer.engagement_rate}%</div>
+          <div className="text-xs text-slate-600">Engagement</div>
+        </div>
+        <div className="text-center">
+          <div className="text-lg font-bold text-slate-900">
+            {Math.round(influencer.authenticity_score * 100)}%
+          </div>
+          <div className="text-xs text-slate-600">Authentic</div>
+        </div>
+      </div>
+
+      <div className="space-y-2 mb-4">
+        <div className="flex justify-between text-sm">
+          <span className="text-slate-600">Audience Demographics:</span>
+        </div>
+        <div className="flex space-x-4 text-xs">
+          <div className="flex items-center space-x-1">
+            <div className="w-2 h-2 bg-pink-500 rounded-full"></div>
+            <span>Female {influencer.audience_demographics?.gender?.female || 0}%</span>
+          </div>
+          <div className="flex items-center space-x-1">
+            <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+            <span>Male {influencer.audience_demographics?.gender?.male || 0}%</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex space-x-3">
+        <button
+          onClick={() => {
+            setSelectedInfluencer(influencer)
+            setShowContactModal(true)
+          }}
+          className="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 text-white py-2 px-4 rounded-lg font-semibold hover:from-purple-700 hover:to-pink-700 transition-all flex items-center justify-center space-x-2"
+        >
+          <Mail className="w-4 h-4" />
+          <span>Contact</span>
+        </button>
+        <button className="px-4 py-2 border border-slate-300 rounded-lg text-slate-600 hover:bg-slate-50 transition-colors">
+          <Eye className="w-4 h-4" />
+        </button>
+        <button className="px-4 py-2 border border-slate-300 rounded-lg text-slate-600 hover:bg-slate-50 transition-colors">
+          <Heart className="w-4 h-4" />
+        </button>
+      </div>
+    </motion.div>
+  )
+
+  const ContactModal = () => {
+    const [subject, setSubject] = useState('')
+    const [message, setMessage] = useState('')
+    const [email, setEmail] = useState('')
+
+    const handleSubmit = (e) => {
+      e.preventDefault()
+      
+      sendEmail({
+        email: email || `${selectedInfluencer.handle.replace('@', '')}@example.com`,
+        subject: subject || `Partnership Opportunity`,
+        message: message,
+        brand_name: 'Your Brand'
+      })
+    }
+
+    return (
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+        onClick={() => setShowContactModal(false)}
+      >
+        <motion.div
+          initial={{ scale: 0.9, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          exit={{ scale: 0.9, opacity: 0 }}
+          className="bg-white rounded-2xl max-w-md w-full p-6"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="flex items-center space-x-4 mb-6">
+            <div className="w-12 h-12 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full flex items-center justify-center text-white font-bold">
+              {selectedInfluencer?.name.charAt(0)}
+            </div>
+            <div>
+              <h3 className="text-xl font-bold text-slate-900">Contact {selectedInfluencer?.name}</h3>
+              <p className="text-slate-600">{selectedInfluencer?.handle}</p>
+            </div>
+          </div>
+          
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">Email</label>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                placeholder={`${selectedInfluencer?.handle.replace('@', '')}@example.com`}
+                required
+              />
+            </div>
+            
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">Subject</label>
+              <input
+                type="text"
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+                className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                placeholder="Partnership Opportunity"
+                required
+              />
+            </div>
+            
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">Message</label>
+              <textarea
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                rows={6}
+                className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                placeholder="Hi! I'd love to discuss a potential collaboration..."
+                required
+              />
+            </div>
+            
+            <div className="flex space-x-3">
+              <button
+                type="button"
+                onClick={() => setShowContactModal(false)}
+                className="flex-1 px-4 py-3 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 text-white py-3 rounded-lg font-semibold hover:from-purple-700 hover:to-pink-700 transition-all flex items-center justify-center space-x-2"
+              >
+                <Send className="w-4 h-4" />
+                <span>Send Email</span>
+              </button>
+            </div>
+          </form>
+        </motion.div>
+      </motion.div>
+    )
+  }
 
   return (
-    <div className="min-h-screen py-8 px-4">
+    <div className="min-h-screen bg-slate-50 py-8 px-4">
       <div className="container mx-auto max-w-7xl">
-        {/* Header */}
-        <div className="modern-card p-8 mb-8">
-          <h1 className="text-3xl font-bold text-slate-900 mb-2">Find Creators</h1>
-          <p className="text-slate-600">Discover and connect with top creators for your campaigns</p>
-        </div>
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="text-center mb-8"
+        >
+          <h1 className="text-4xl font-bold text-slate-900 mb-4">Find Influencers</h1>
+          <p className="text-xl text-slate-600">
+            Discover authentic creators perfect for your brand
+          </p>
+        </motion.div>
 
-        {/* Search & Filters */}
-        <div className="modern-card p-6 mb-8">
-          <div className="flex flex-col lg:flex-row gap-6">
-            {/* Search */}
-            <div className="flex-1">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-500 w-5 h-5" />
-                <input
-                  type="text"
-                  placeholder="Search creators..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="input-field pl-10"
-                />
-              </div>
-            </div>
-
-            {/* Platform Filter */}
-            <div className="lg:w-48">
-              <select
-                value={selectedPlatform}
-                onChange={(e) => setSelectedPlatform(e.target.value)}
-                className="input-field"
-              >
-                {platforms.map(platform => (
-                  <option key={platform.id} value={platform.id}>
-                    {platform.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Category Filter */}
-            <div className="lg:w-48">
-              <select
-                value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
-                className="input-field"
-              >
-                {categories.map(category => (
-                  <option key={category} value={category === 'All Categories' ? 'all' : category}>
-                    {category}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-        </div>
-
-        {/* Results */}
-        <div className="modern-card p-8">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-2xl font-bold text-slate-900">
-              Creators ({filteredCreators.length})
-            </h2>
-            <div className="flex items-center space-x-2 text-slate-600">
-              <Filter className="w-4 h-4" />
-              <span className="text-sm">Sorted by relevance</span>
-            </div>
-          </div>
-
-          {loading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {[...Array(6)].map((_, i) => (
-                <div key={i} className="bg-gradient-to-r from-white to-slate-50 border border-slate-200 rounded-xl p-6">
-                  <div className="animate-pulse">
-                    <div className="flex items-center space-x-4 mb-4">
-                      <div className="w-16 h-16 bg-slate-200 rounded-full"></div>
-                      <div className="flex-1">
-                        <div className="h-4 bg-slate-200 rounded mb-2"></div>
-                        <div className="h-3 bg-slate-200 rounded w-2/3"></div>
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-4 mb-4">
-                      <div className="h-8 bg-slate-200 rounded"></div>
-                      <div className="h-8 bg-slate-200 rounded"></div>
-                    </div>
-                    <div className="h-8 bg-slate-200 rounded"></div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredCreators.map((creator) => (
-                <div key={creator.id} className="bg-gradient-to-r from-white to-slate-50 border border-slate-200 rounded-xl p-6 hover:shadow-lg transition-all duration-300 transform hover:scale-105">
-                  <div className="flex items-center space-x-4 mb-4">
-                    <img
-                      src={creator.avatar}
-                      alt={creator.name}
-                      className="w-16 h-16 rounded-full object-cover"
+        <div className="flex flex-col lg:flex-row gap-8">
+          <div className="lg:w-1/4">
+            <div className="bg-white rounded-2xl p-6 shadow-lg border border-slate-200 sticky top-8">
+              <h3 className="text-lg font-semibold text-slate-900 mb-4">Search & Filters</h3>
+              
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">Search</label>
+                  <div className="relative">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 transform -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                      placeholder="Search influencers..."
                     />
-                    <div className="flex-1">
-                      <div className="flex items-center space-x-2">
-                        <h3 className="font-semibold text-slate-900">{creator.name}</h3>
-                        {creator.verified && (
-                          <CheckCircle className="w-4 h-4 text-blue-500" />
-                        )}
-                      </div>
-                      <p className="text-slate-600 text-sm">{creator.handle}</p>
-                      <p className="text-purple-600 text-sm font-medium">{creator.platform}</p>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4 mb-4">
-                    <div className="text-center">
-                      <p className="text-2xl font-bold text-slate-900">{creator.followers}</p>
-                      <p className="text-slate-600 text-sm">Followers</p>
-                    </div>
-                    <div className="text-center">
-                      <p className="text-2xl font-bold text-purple-600">{creator.engagement}</p>
-                      <p className="text-slate-600 text-sm">Engagement</p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="px-3 py-1 bg-purple-100 text-purple-700 rounded-full text-sm font-medium">
-                      {creator.category}
-                    </span>
-                    <span className={`px-2 py-1 rounded text-xs font-medium ${
-                      creator.brandFit >= 90 ? 'bg-green-100 text-green-700' :
-                      creator.brandFit >= 80 ? 'bg-yellow-100 text-yellow-700' :
-                      'bg-red-100 text-red-700'
-                    }`}>
-                      {creator.brandFit}% fit
-                    </span>
-                  </div>
-
-                  <div className="space-y-2">
-                    <button 
-                      onClick={() => setSelectedCreator(creator)}
-                      className="w-full btn-primary text-sm flex items-center justify-center space-x-1"
-                    >
-                      <Eye className="w-4 h-4" />
-                      <span>View Details</span>
-                    </button>
-                    <div className="grid grid-cols-3 gap-1">
-                      <button 
-                        onClick={() => { setSelectedCreator(creator); setShowFraudDetector(true); }}
-                        className="btn-secondary text-xs flex items-center justify-center space-x-1"
-                      >
-                        <Shield className="w-3 h-3" />
-                        <span>Fraud</span>
-                      </button>
-                      <button 
-                        onClick={() => { setSelectedCreator(creator); setShowReachCalculator(true); }}
-                        className="btn-secondary text-xs flex items-center justify-center space-x-1"
-                      >
-                        <Calculator className="w-3 h-3" />
-                        <span>Reach</span>
-                      </button>
-                      <button 
-                        onClick={() => { setSelectedCreator(creator); setShowMessageGenerator(true); }}
-                        className="btn-secondary text-xs flex items-center justify-center space-x-1"
-                      >
-                        <MessageSquare className="w-3 h-3" />
-                        <span>Message</span>
-                      </button>
-                    </div>
                   </div>
                 </div>
-              ))}
-            </div>
-          )}
-
-          {!loading && filteredCreators.length === 0 && (
-            <div className="text-center py-12">
-              <Users className="w-16 h-16 text-slate-300 mx-auto mb-4" />
-              <h3 className="text-xl font-semibold text-slate-900 mb-2">No creators found</h3>
-              <p className="text-slate-600">Try adjusting your search criteria</p>
-            </div>
-          )}
-        </div>
-
-        {/* Creator Detail Modal */}
-        {selectedCreator && !showFraudDetector && !showReachCalculator && !showMessageGenerator && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
-              <div className="p-6">
-                <div className="flex items-center justify-between mb-6">
-                  <h2 className="text-2xl font-bold text-slate-900">Creator Details</h2>
-                  <button 
-                    onClick={() => setSelectedCreator(null)}
-                    className="text-slate-500 hover:text-slate-700"
+                
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">Platform</label>
+                  <select
+                    value={filters.platform}
+                    onChange={(e) => setFilters(prev => ({ ...prev, platform: e.target.value }))}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                   >
-                    ✕
-                  </button>
+                    <option value="all">All Platforms</option>
+                    <option value="instagram">Instagram</option>
+                    <option value="youtube">YouTube</option>
+                    <option value="tiktok">TikTok</option>
+                  </select>
                 </div>
-
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  <div className="space-y-6">
-                    <BrandFitScore 
-                      influencer={{
-                        brand_fit_score: selectedCreator.brandFit,
-                        name: selectedCreator.name,
-                        niche: selectedCreator.category
-                      }}
-                      brandName="Your Brand"
-                    />
-                    
-                    <SmartTiming 
-                      influencer={selectedCreator}
-                      onSchedule={(time) => console.log('Scheduled for:', time)}
-                    />
-                    
-                    <AutoFollowUp 
-                      messageId="msg_1"
-                      influencerName={selectedCreator.name}
-                      onToggle={(enabled) => console.log('Auto follow-up:', enabled)}
-                    />
-                  </div>
-
+                
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">Niche</label>
+                  <select
+                    value={filters.niche}
+                    onChange={(e) => setFilters(prev => ({ ...prev, niche: e.target.value }))}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                  >
+                    <option value="all">All Niches</option>
+                    <option value="beauty">Beauty</option>
+                    <option value="fashion">Fashion</option>
+                    <option value="fitness">Fitness</option>
+                    <option value="tech">Technology</option>
+                    <option value="lifestyle">Lifestyle</option>
+                  </select>
+                </div>
+                
+                <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <RelationshipManager influencer={selectedCreator} />
+                    <label className="block text-sm font-medium text-slate-700 mb-2">Min Followers</label>
+                    <input
+                      type="number"
+                      value={filters.minFollowers}
+                      onChange={(e) => setFilters(prev => ({ ...prev, minFollowers: e.target.value }))}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                      placeholder="1000"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-2">Max Followers</label>
+                    <input
+                      type="number"
+                      value={filters.maxFollowers}
+                      onChange={(e) => setFilters(prev => ({ ...prev, maxFollowers: e.target.value }))}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                      placeholder="100000"
+                    />
                   </div>
                 </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">Min Engagement Rate</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={filters.minEngagement}
+                    onChange={(e) => setFilters(prev => ({ ...prev, minEngagement: e.target.value }))}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                    placeholder="2.0"
+                  />
+                </div>
+                
+                <button
+                  onClick={searchInfluencers}
+                  className="w-full bg-gradient-to-r from-purple-600 to-pink-600 text-white py-2 px-4 rounded-lg font-semibold hover:from-purple-700 hover:to-pink-700 transition-all"
+                >
+                  Search Influencers
+                </button>
               </div>
             </div>
           </div>
-        )}
 
-        {/* Fraud Detector Modal */}
-        {showFraudDetector && selectedCreator && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-            <div className="max-w-2xl w-full">
-              <FraudDetector 
-                influencer={selectedCreator} 
-                onClose={() => { setShowFraudDetector(false); setSelectedCreator(null); }}
-              />
+          <div className="lg:w-3/4">
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center space-x-4">
+                <span className="text-slate-600">
+                  {filteredInfluencers.length} influencers found
+                </span>
+              </div>
+              
+              <div className="flex items-center space-x-2">
+                <span className="text-sm text-slate-600">Sort by:</span>
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value)}
+                  className="px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                >
+                  <option value="brand_fit_score">Brand Fit Score</option>
+                  <option value="followers">Followers</option>
+                  <option value="engagement_rate">Engagement Rate</option>
+                </select>
+              </div>
             </div>
-          </div>
-        )}
 
-        {/* Reach Calculator Modal */}
-        {showReachCalculator && selectedCreator && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-            <div className="max-w-2xl w-full">
-              <ReachCalculator 
-                influencer={selectedCreator} 
-                onClose={() => { setShowReachCalculator(false); setSelectedCreator(null); }}
-              />
-            </div>
-          </div>
-        )}
+            {loading ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {[...Array(6)].map((_, i) => (
+                  <div key={i} className="animate-pulse bg-slate-200 h-64 rounded-2xl"></div>
+                ))}
+              </div>
+            ) : (
+              <motion.div
+                layout
+                className="grid grid-cols-1 md:grid-cols-2 gap-6"
+              >
+                {filteredInfluencers.map((influencer) => (
+                  <InfluencerCard key={influencer.id} influencer={influencer} />
+                ))}
+              </motion.div>
+            )}
 
-        {/* Message Generator Modal */}
-        {showMessageGenerator && selectedCreator && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-            <div className="max-w-2xl w-full">
-              <MessageGenerator 
-                influencer={selectedCreator}
-                brandInfo={{ brand_name: 'Your Brand', product_details: 'lifestyle products' }}
-                onClose={() => { setShowMessageGenerator(false); setSelectedCreator(null); }}
-              />
-            </div>
+            {!loading && filteredInfluencers.length === 0 && (
+              <div className="text-center py-12">
+                <Search className="w-16 h-16 text-slate-300 mx-auto mb-4" />
+                <h3 className="text-xl font-semibold text-slate-900 mb-2">No influencers found</h3>
+                <p className="text-slate-600">Try adjusting your search criteria</p>
+              </div>
+            )}
           </div>
-        )}
+        </div>
+
+        <AnimatePresence>
+          {showContactModal && <ContactModal />}
+        </AnimatePresence>
       </div>
     </div>
   )

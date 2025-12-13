@@ -1,254 +1,486 @@
-import React, { useState } from 'react'
-import { motion } from 'framer-motion'
-import { Bot, Shield, Calculator, TrendingUp, Zap, Brain } from 'lucide-react'
-import FraudDetector from '../components/AI/FraudDetector'
-import ReachCalculator from '../components/AI/ReachCalculator'
-import MessageGenerator from '../components/AI/MessageGenerator'
+import React, { useState, useEffect } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { 
+  Shield, MessageSquare, Hash, Users, TrendingUp, 
+  BarChart3, Calculator, Zap, Target, Search,
+  Play, Copy, Download, RefreshCw, CheckCircle
+} from 'lucide-react'
+import toast from 'react-hot-toast'
 
 const AITools = () => {
   const [activeTool, setActiveTool] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const [results, setResults] = useState({})
 
   const tools = [
     {
-      id: 'fraud-detector',
-      name: 'Fraud Detector',
-      description: 'AI-powered analysis to detect fake followers and engagement',
-      icon: <Shield className="w-8 h-8" />,
+      id: 'fraud-detection',
+      name: 'Fraud Detection',
+      description: 'Analyze influencer authenticity and detect fake followers with 95% accuracy',
+      icon: Shield,
       color: 'from-red-500 to-pink-500',
-      features: ['Follower authenticity check', 'Engagement pattern analysis', 'Risk assessment', 'Detailed recommendations']
-    },
-    {
-      id: 'reach-calculator',
-      name: 'Reach Calculator',
-      description: 'Predict campaign reach and performance with AI algorithms',
-      icon: <Calculator className="w-8 h-8" />,
-      color: 'from-blue-500 to-cyan-500',
-      features: ['Platform-specific calculations', 'Engagement predictions', 'ROI estimation', 'Performance breakdown']
+      category: 'Security',
+      inputs: [
+        { name: 'username', label: 'Instagram Username', type: 'text', placeholder: '@username' }
+      ]
     },
     {
       id: 'message-generator',
       name: 'Message Generator',
-      description: 'AI-powered personalized outreach messages for influencers',
-      icon: <TrendingUp className="w-8 h-8" />,
+      description: 'Generate personalized outreach messages that increase response rates by 32%',
+      icon: MessageSquare,
+      color: 'from-blue-500 to-cyan-500',
+      category: 'Communication',
+      inputs: [
+        { name: 'influencer_name', label: 'Influencer Name', type: 'text', placeholder: 'Emma Johnson' },
+        { name: 'brand_name', label: 'Brand Name', type: 'text', placeholder: 'Your Brand' },
+        { name: 'tone', label: 'Message Tone', type: 'select', options: ['professional', 'friendly', 'casual'] }
+      ]
+    },
+    {
+      id: 'content-generator',
+      name: 'Content Generator',
+      description: 'Create engaging social media content with AI optimization',
+      icon: Hash,
       color: 'from-green-500 to-emerald-500',
-      features: ['Personalized templates', 'Multiple tones', 'Brand alignment', 'Follow-up messages']
+      category: 'Content',
+      inputs: [
+        { name: 'type', label: 'Content Type', type: 'select', options: ['post', 'story', 'caption'] },
+        { name: 'topic', label: 'Topic', type: 'text', placeholder: 'sustainable fashion' }
+      ]
     },
     {
-      id: 'performance-predictor',
-      name: 'Performance Predictor',
-      description: 'Forecast campaign success using machine learning models',
-      icon: <Brain className="w-8 h-8" />,
+      id: 'hashtag-generator',
+      name: 'Hashtag Generator',
+      description: 'Generate trending hashtags for maximum reach and engagement',
+      icon: Hash,
       color: 'from-purple-500 to-indigo-500',
-      features: ['Success probability', 'Engagement forecasting', 'Trend analysis', 'Competitive insights']
+      category: 'Content',
+      inputs: [
+        { name: 'topic', label: 'Topic', type: 'text', placeholder: 'beauty tips' },
+        { name: 'niche', label: 'Niche', type: 'text', placeholder: 'skincare' }
+      ]
     },
     {
-      id: 'auto-negotiator',
-      name: 'Auto Negotiator',
-      description: 'AI-powered price negotiation and contract optimization',
-      icon: <Zap className="w-8 h-8" />,
-      color: 'from-orange-500 to-red-500',
-      features: ['Price optimization', 'Contract analysis', 'Market rate comparison', 'Negotiation strategies']
+      id: 'audience-analyzer',
+      name: 'Audience Analyzer',
+      description: 'Deep insights into audience demographics and behavior patterns',
+      icon: Users,
+      color: 'from-yellow-500 to-orange-500',
+      category: 'Analytics',
+      inputs: [
+        { name: 'platform', label: 'Platform', type: 'select', options: ['instagram', 'youtube', 'tiktok'] }
+      ]
     },
     {
-      id: 'sentiment-analyzer',
-      name: 'Sentiment Analyzer',
-      description: 'Analyze audience sentiment and brand perception',
-      icon: <Bot className="w-8 h-8" />,
+      id: 'competitor-analyzer',
+      name: 'Competitor Analyzer',
+      description: 'Analyze competitors and discover market opportunities',
+      icon: Target,
       color: 'from-teal-500 to-blue-500',
-      features: ['Comment sentiment', 'Brand mention analysis', 'Audience mood tracking', 'Reputation monitoring']
+      category: 'Analytics',
+      inputs: [
+        { name: 'username', label: 'Competitor Username', type: 'text', placeholder: '@competitor' }
+      ]
+    },
+    {
+      id: 'roi-calculator',
+      name: 'ROI Calculator',
+      description: 'Calculate campaign ROI and optimize budget allocation',
+      icon: Calculator,
+      color: 'from-indigo-500 to-purple-500',
+      category: 'Finance',
+      inputs: [
+        { name: 'budget', label: 'Campaign Budget ($)', type: 'number', placeholder: '1000' },
+        { name: 'reach', label: 'Expected Reach', type: 'number', placeholder: '50000' },
+        { name: 'conversion_rate', label: 'Conversion Rate (%)', type: 'number', placeholder: '2.5' },
+        { name: 'avg_order_value', label: 'Average Order Value ($)', type: 'number', placeholder: '50' }
+      ]
+    },
+    {
+      id: 'trend-analyzer',
+      name: 'Trend Analyzer',
+      description: 'Discover trending topics and emerging opportunities',
+      icon: TrendingUp,
+      color: 'from-pink-500 to-rose-500',
+      category: 'Research',
+      inputs: [
+        { name: 'industry', label: 'Industry', type: 'select', options: ['fashion', 'beauty', 'fitness', 'tech', 'lifestyle'] }
+      ]
+    },
+    {
+      id: 'performance-optimizer',
+      name: 'Performance Optimizer',
+      description: 'AI-powered recommendations to boost campaign performance',
+      icon: Zap,
+      color: 'from-cyan-500 to-blue-500',
+      category: 'Optimization',
+      inputs: [
+        { name: 'engagement_rate', label: 'Current Engagement Rate (%)', type: 'number', placeholder: '3.2' },
+        { name: 'reach', label: 'Current Reach', type: 'number', placeholder: '25000' }
+      ]
     }
   ]
 
-  const renderTool = () => {
+  const categories = [...new Set(tools.map(tool => tool.category))]
+
+  const runTool = async (toolId, inputs) => {
+    setLoading(true)
     try {
-      switch (activeTool) {
-        case 'fraud-detector':
-          return <FraudDetector onClose={() => setActiveTool(null)} />
-        case 'reach-calculator':
-          return <ReachCalculator onClose={() => setActiveTool(null)} />
-        case 'message-generator':
-          return <MessageGenerator onClose={() => setActiveTool(null)} />
-        default:
-          return null
+      // Map tool IDs to correct endpoint names
+      const endpointMap = {
+        'fraud-detection': 'fraud-detect',
+        'message-generator': 'message-generator',
+        'content-generator': 'content-generator',
+        'hashtag-generator': 'hashtag-generator',
+        'audience-analyzer': 'audience-analyzer',
+        'competitor-analyzer': 'competitor-analyzer',
+        'roi-calculator': 'roi-calculator',
+        'trend-analyzer': 'trend-analyzer',
+        'performance-optimizer': 'performance-optimizer'
+      }
+      
+      const endpoint = endpointMap[toolId] || toolId
+      const response = await fetch(`http://localhost:8000/api/ai/${endpoint}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(inputs)
+      })
+      
+      const data = await response.json()
+      
+      if (data.success) {
+        setResults(prev => ({ ...prev, [toolId]: data }))
+        toast.success('Analysis completed!')
+      } else {
+        toast.error('Analysis failed. Please try again.')
       }
     } catch (error) {
-      console.error('Error rendering AI tool:', error)
-      return (
-        <div className="modern-card p-6 text-center">
-          <p className="text-red-600">Error loading AI tool. Please try again.</p>
-          <button onClick={() => setActiveTool(null)} className="btn-secondary mt-4">
-            Back to Tools
-          </button>
-        </div>
-      )
+      console.error('Tool execution error:', error)
+      toast.error('Connection error. Please check if the backend is running.')
+    } finally {
+      setLoading(false)
     }
   }
 
-  const ComingSoonTool = ({ tool, index }) => (
-    <motion.div 
-      whileHover={{ scale: 1.02 }}
-      className="modern-card p-6 opacity-75 relative overflow-hidden"
+  const copyToClipboard = (text) => {
+    navigator.clipboard.writeText(text)
+    toast.success('Copied to clipboard!')
+  }
+
+  const ToolCard = ({ tool }) => (
+    <motion.div
+      layout
+      initial={{ opacity: 0, scale: 0.9 }}
+      animate={{ opacity: 1, scale: 1 }}
+      whileHover={{ scale: 1.02, y: -5 }}
+      className="bg-white rounded-2xl p-6 shadow-lg border border-slate-200 hover:shadow-xl transition-all duration-300 cursor-pointer"
+      onClick={() => setActiveTool(tool)}
     >
-      <div className="absolute inset-0 bg-gradient-to-r from-slate-50 to-slate-100 opacity-50"></div>
-      <div className="relative z-10">
-        <motion.div 
-          animate={{ rotate: [0, 5, -5, 0] }}
-          transition={{ duration: 4, repeat: Infinity, delay: index * 0.5 }}
-          className={`w-16 h-16 bg-gradient-to-r ${tool.color} rounded-2xl flex items-center justify-center text-white mb-4 mx-auto opacity-75`}
-        >
-          {tool.icon}
-        </motion.div>
-        <h3 className="text-xl font-bold text-slate-900 mb-2 text-center">{tool.name}</h3>
-        <p className="text-slate-600 mb-4 text-center">{tool.description}</p>
-        <div className="space-y-2 mb-4">
-          {tool.features.map((feature, featureIndex) => (
-            <div key={featureIndex} className="flex items-center space-x-2 text-sm text-slate-600">
-              <div className="w-2 h-2 bg-purple-600 rounded-full opacity-50"></div>
-              <span>{feature}</span>
-            </div>
-          ))}
-        </div>
-        <div className="text-center">
-          <motion.span 
-            animate={{ opacity: [0.5, 1, 0.5] }}
-            transition={{ duration: 2, repeat: Infinity }}
-            className="px-4 py-2 bg-slate-100 text-slate-600 rounded-lg text-sm font-medium"
-          >
-            Coming Soon
-          </motion.span>
-        </div>
+      <div className={`w-12 h-12 bg-gradient-to-r ${tool.color} rounded-xl flex items-center justify-center mb-4`}>
+        <tool.icon className="w-6 h-6 text-white" />
+      </div>
+      <h3 className="text-xl font-bold text-slate-900 mb-2">{tool.name}</h3>
+      <p className="text-slate-600 mb-4 text-sm leading-relaxed">{tool.description}</p>
+      <div className="flex items-center justify-between">
+        <span className="px-3 py-1 bg-slate-100 text-slate-700 rounded-full text-xs font-medium">
+          {tool.category}
+        </span>
+        <Play className="w-4 h-4 text-slate-400" />
       </div>
     </motion.div>
   )
 
-  if (activeTool) {
+  const ToolModal = ({ tool, onClose }) => {
+    const [inputs, setInputs] = useState({})
+    
+    const handleSubmit = (e) => {
+      e.preventDefault()
+      runTool(tool.id, inputs)
+    }
+
+    const result = results[tool.id]
+
     return (
-      <div className="min-h-screen py-8 px-4 bg-slate-50">
-        <div className="container mx-auto max-w-4xl">
-          {renderTool()}
-        </div>
-      </div>
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+        onClick={onClose}
+      >
+        <motion.div
+          initial={{ scale: 0.9, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          exit={{ scale: 0.9, opacity: 0 }}
+          className="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="p-6 border-b border-slate-200">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-4">
+                <div className={`w-12 h-12 bg-gradient-to-r ${tool.color} rounded-xl flex items-center justify-center`}>
+                  <tool.icon className="w-6 h-6 text-white" />
+                </div>
+                <div>
+                  <h2 className="text-2xl font-bold text-slate-900">{tool.name}</h2>
+                  <p className="text-slate-600">{tool.description}</p>
+                </div>
+              </div>
+              <button
+                onClick={onClose}
+                className="text-slate-400 hover:text-slate-600 text-2xl"
+              >
+                ×
+              </button>
+            </div>
+          </div>
+
+          <div className="p-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              <div>
+                <h3 className="text-lg font-semibold text-slate-900 mb-4">Configuration</h3>
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  {tool.inputs.map((input) => (
+                    <div key={input.name}>
+                      <label className="block text-sm font-medium text-slate-700 mb-2">
+                        {input.label}
+                      </label>
+                      {input.type === 'select' ? (
+                        <select
+                          className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                          value={inputs[input.name] || ''}
+                          onChange={(e) => setInputs(prev => ({ ...prev, [input.name]: e.target.value }))}
+                          required
+                        >
+                          <option value="">Select {input.label}</option>
+                          {input.options.map(option => (
+                            <option key={option} value={option}>{option}</option>
+                          ))}
+                        </select>
+                      ) : (
+                        <input
+                          type={input.type}
+                          placeholder={input.placeholder}
+                          className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                          value={inputs[input.name] || ''}
+                          onChange={(e) => setInputs(prev => ({ ...prev, [input.name]: e.target.value }))}
+                          required
+                        />
+                      )}
+                    </div>
+                  ))}
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full bg-gradient-to-r from-purple-600 to-pink-600 text-white py-3 rounded-lg font-semibold hover:from-purple-700 hover:to-pink-700 transition-all disabled:opacity-50 flex items-center justify-center space-x-2"
+                  >
+                    {loading ? (
+                      <>
+                        <RefreshCw className="w-4 h-4 animate-spin" />
+                        <span>Analyzing...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Play className="w-4 h-4" />
+                        <span>Run Analysis</span>
+                      </>
+                    )}
+                  </button>
+                </form>
+              </div>
+
+              <div>
+                <h3 className="text-lg font-semibold text-slate-900 mb-4">Results</h3>
+                {result ? (
+                  <div className="space-y-4">
+                    {tool.id === 'fraud-detection' && (
+                      <div className="bg-slate-50 rounded-lg p-4">
+                        <div className="flex items-center justify-between mb-4">
+                          <h4 className="font-semibold">Fraud Analysis</h4>
+                          <span className={`px-3 py-1 rounded-full text-sm font-medium ${
+                            result.fraud_risk_score < 30 ? 'bg-green-100 text-green-700' :
+                            result.fraud_risk_score < 60 ? 'bg-yellow-100 text-yellow-700' :
+                            'bg-red-100 text-red-700'
+                          }`}>
+                            {result.fraud_risk_score < 30 ? 'Low Risk' :
+                             result.fraud_risk_score < 60 ? 'Medium Risk' : 'High Risk'}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-4 mb-4">
+                          <div>
+                            <div className="text-2xl font-bold text-slate-900">{result.fraud_risk_score}%</div>
+                            <div className="text-sm text-slate-600">Fraud Risk</div>
+                          </div>
+                          <div>
+                            <div className="text-2xl font-bold text-slate-900">{result.authenticity_score}%</div>
+                            <div className="text-sm text-slate-600">Authenticity</div>
+                          </div>
+                        </div>
+                        <div className="space-y-2">
+                          {result.recommendations?.map((rec, i) => (
+                            <div key={i} className="text-sm text-slate-700">{rec}</div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {tool.id === 'message-generator' && (
+                      <div className="bg-slate-50 rounded-lg p-4">
+                        <div className="flex items-center justify-between mb-4">
+                          <h4 className="font-semibold">Generated Message</h4>
+                          <button
+                            onClick={() => copyToClipboard(result.message)}
+                            className="text-purple-600 hover:text-purple-700"
+                          >
+                            <Copy className="w-4 h-4" />
+                          </button>
+                        </div>
+                        <div className="bg-white p-4 rounded border mb-4">
+                          <pre className="whitespace-pre-wrap text-sm text-slate-700">{result.message}</pre>
+                        </div>
+                        <div className="text-sm text-slate-600">
+                          Estimated Response Rate: <span className="font-medium">{result.estimated_response_rate}</span>
+                        </div>
+                      </div>
+                    )}
+
+                    {tool.id === 'content-generator' && (
+                      <div className="bg-slate-50 rounded-lg p-4">
+                        <h4 className="font-semibold mb-4">Generated Content</h4>
+                        <div className="bg-white p-4 rounded border mb-4">
+                          <div className="text-slate-700 mb-3">{result.content}</div>
+                          <div className="flex flex-wrap gap-2">
+                            {result.hashtags?.map((tag, i) => (
+                              <span key={i} className="text-blue-600 text-sm">{tag}</span>
+                            ))}
+                          </div>
+                        </div>
+                        <div className="text-sm text-slate-600">
+                          Best Time to Post: <span className="font-medium">{result.best_time}</span>
+                        </div>
+                      </div>
+                    )}
+
+                    {tool.id === 'hashtag-generator' && (
+                      <div className="bg-slate-50 rounded-lg p-4">
+                        <h4 className="font-semibold mb-4">Trending Hashtags</h4>
+                        <div className="flex flex-wrap gap-2 mb-4">
+                          {result.hashtags?.map((tag, i) => (
+                            <span
+                              key={i}
+                              className="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm cursor-pointer hover:bg-blue-200"
+                              onClick={() => copyToClipboard(tag)}
+                            >
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                        <div className="grid grid-cols-2 gap-4 text-sm">
+                          <div>
+                            <span className="text-slate-600">Trending Score: </span>
+                            <span className="font-medium">{result.trending_score}%</span>
+                          </div>
+                          <div>
+                            <span className="text-slate-600">Reach Potential: </span>
+                            <span className="font-medium">{result.reach_potential}</span>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {tool.id === 'roi-calculator' && (
+                      <div className="bg-slate-50 rounded-lg p-4">
+                        <h4 className="font-semibold mb-4">ROI Analysis</h4>
+                        <div className="grid grid-cols-2 gap-4">
+                          <div>
+                            <div className="text-2xl font-bold text-slate-900">{result.calculations?.roi_percentage}%</div>
+                            <div className="text-sm text-slate-600">ROI</div>
+                          </div>
+                          <div>
+                            <div className="text-2xl font-bold text-slate-900">${result.calculations?.expected_revenue}</div>
+                            <div className="text-sm text-slate-600">Expected Revenue</div>
+                          </div>
+                          <div>
+                            <div className="text-lg font-bold text-slate-900">{result.calculations?.expected_conversions}</div>
+                            <div className="text-sm text-slate-600">Expected Conversions</div>
+                          </div>
+                          <div>
+                            <div className="text-lg font-bold text-slate-900">{result.calculations?.expected_reach?.toLocaleString()}</div>
+                            <div className="text-sm text-slate-600">Expected Reach</div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Add more result renderers for other tools */}
+                    {!['fraud-detection', 'message-generator', 'content-generator', 'hashtag-generator', 'roi-calculator'].includes(tool.id) && (
+                      <div className="bg-slate-50 rounded-lg p-4">
+                        <pre className="text-sm text-slate-700 whitespace-pre-wrap">
+                          {JSON.stringify(result, null, 2)}
+                        </pre>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="text-center py-12 text-slate-500">
+                    <BarChart3 className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                    <p>Run the analysis to see results here</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </motion.div>
+      </motion.div>
     )
   }
 
   return (
-    <div className="min-h-screen py-8 px-4 bg-slate-50">
+    <div className="min-h-screen bg-slate-50 py-8 px-4">
       <div className="container mx-auto max-w-7xl">
-        {/* Header */}
-        <motion.div 
-          initial={{ opacity: 0, y: 30 }}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="modern-card p-8 mb-8"
+          className="text-center mb-12"
         >
-          <div className="text-center">
-            <motion.div 
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ delay: 0.3, type: "spring", stiffness: 200 }}
-              className="w-20 h-20 bg-gradient-to-r from-purple-600 to-pink-600 rounded-2xl flex items-center justify-center mx-auto mb-4 animate-pulse-glow"
-            >
-              <Bot className="w-10 h-10 text-white" />
-            </motion.div>
-            <motion.h1 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.5 }}
-              className="text-3xl font-bold text-slate-900 mb-2"
-            >
-              AI-Powered Tools
-            </motion.h1>
-            <motion.p 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.7 }}
-              className="text-slate-600 max-w-2xl mx-auto"
-            >
-              Leverage cutting-edge artificial intelligence to optimize your influencer marketing campaigns, 
-              detect fraud, and maximize ROI with data-driven insights.
-            </motion.p>
-          </div>
+          <h1 className="text-4xl font-bold text-slate-900 mb-4">AI Tools Suite</h1>
+          <p className="text-xl text-slate-600 max-w-3xl mx-auto">
+            Powerful AI-driven tools to optimize your influencer marketing campaigns
+          </p>
         </motion.div>
 
-        {/* Tools Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {tools.map((tool, index) => (
-            <motion.div 
-              key={tool.id}
-              initial={{ opacity: 0, y: 50 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.1 + 0.2, duration: 0.6 }}
-            >
-              {tool.id === 'fraud-detector' || tool.id === 'reach-calculator' || tool.id === 'message-generator' ? (
-                <motion.div 
-                  whileHover={{ scale: 1.02, y: -5 }}
-                  className="modern-card p-6 cursor-pointer hover:shadow-xl transition-all duration-300 interactive-card"
-                  onClick={() => setActiveTool(tool.id)}
-                >
-                  <motion.div 
-                    whileHover={{ scale: 1.1, rotate: 5 }}
-                    className={`w-16 h-16 bg-gradient-to-r ${tool.color} rounded-2xl flex items-center justify-center text-white mb-4 mx-auto`}
-                  >
-                    {tool.icon}
-                  </motion.div>
-                  <h3 className="text-xl font-bold text-slate-900 mb-2 text-center">{tool.name}</h3>
-                  <p className="text-slate-600 mb-4 text-center">{tool.description}</p>
-                  <div className="space-y-2 mb-4">
-                    {tool.features.map((feature, featureIndex) => (
-                      <motion.div 
-                        key={featureIndex}
-                        initial={{ opacity: 0, x: -20 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: index * 0.1 + featureIndex * 0.05 + 0.5 }}
-                        className="flex items-center space-x-2 text-sm text-slate-600"
-                      >
-                        <div className="w-2 h-2 bg-purple-600 rounded-full"></div>
-                        <span>{feature}</span>
-                      </motion.div>
-                    ))}
-                  </div>
-                  <motion.button 
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    className="w-full btn-primary btn-animated"
-                  >
-                    Launch Tool
-                  </motion.button>
-                </motion.div>
-              ) : (
-                <ComingSoonTool tool={tool} index={index} />
-              )}
-            </motion.div>
-          ))}
-        </div>
-
-        {/* AI Features Showcase */}
-        <div className="modern-card p-8 mt-8">
-          <h2 className="text-2xl font-bold text-slate-900 mb-6 text-center">Why Choose AI-Powered Tools?</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="text-center">
-              <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mx-auto mb-3">
-                <Brain className="w-6 h-6 text-purple-600" />
-              </div>
-              <h3 className="font-semibold text-slate-900 mb-2">Machine Learning</h3>
-              <p className="text-slate-600 text-sm">Advanced algorithms analyze millions of data points for accurate predictions</p>
-            </div>
-            <div className="text-center">
-              <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mx-auto mb-3">
-                <Zap className="w-6 h-6 text-blue-600" />
-              </div>
-              <h3 className="font-semibold text-slate-900 mb-2">Real-time Analysis</h3>
-              <p className="text-slate-600 text-sm">Get instant insights and recommendations as market conditions change</p>
-            </div>
-            <div className="text-center">
-              <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mx-auto mb-3">
-                <TrendingUp className="w-6 h-6 text-green-600" />
-              </div>
-              <h3 className="font-semibold text-slate-900 mb-2">Performance Optimization</h3>
-              <p className="text-slate-600 text-sm">Continuously improve campaign performance with AI-driven optimizations</p>
-            </div>
+        <div className="mb-8">
+          <div className="flex flex-wrap gap-4 justify-center">
+            {categories.map((category) => (
+              <motion.div
+                key={category}
+                whileHover={{ scale: 1.05 }}
+                className="bg-white px-4 py-2 rounded-full border border-slate-200 text-slate-700 font-medium"
+              >
+                {category}
+              </motion.div>
+            ))}
           </div>
         </div>
+
+        <motion.div
+          layout
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+        >
+          {tools.map((tool) => (
+            <ToolCard key={tool.id} tool={tool} />
+          ))}
+        </motion.div>
+
+        <AnimatePresence>
+          {activeTool && (
+            <ToolModal
+              tool={activeTool}
+              onClose={() => setActiveTool(null)}
+            />
+          )}
+        </AnimatePresence>
       </div>
     </div>
   )

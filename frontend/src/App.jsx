@@ -13,8 +13,17 @@ import CreatorRegister from './pages/CreatorRegister'
 import CampaignSetup from './pages/CampaignSetup'
 
 import InfluencerSearch from './pages/InfluencerSearch'
+import InfluencerDashboard from './pages/InfluencerDashboard'
+import CompanyDashboard from './pages/CompanyDashboard'
+import UnifiedDashboard from './pages/UnifiedDashboard'
+import DashboardSelector from './components/UI/DashboardSelector'
 import Marketplace from './pages/Marketplace'
 import AITools from './pages/AITools'
+import Calendar from './pages/Calendar'
+import Analytics from './pages/Analytics'
+import MessageCenter from './pages/MessageCenter'
+import Portfolios from './pages/Portfolios'
+import PortfolioDetail from './pages/PortfolioDetail'
 import Chatbot from './components/AI/ChatBot'
 
 const ProtectedRoute = ({ children }) => {
@@ -37,23 +46,36 @@ const PublicRoute = ({ children }) => {
 }
 
 const AppContent = () => {
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, user } = useAuth()
   
   return (
     <div className="min-h-screen theme-gradient">
       {isAuthenticated && <Navbar />}
       <main>
         <Routes>
-          <Route path="/" element={isAuthenticated ? <Navigate to="/dashboard" /> : <Home />} />
-          <Route path="/dashboard" element={<ProtectedRoute><Home /></ProtectedRoute>} />
+          <Route path="/" element={
+            isAuthenticated 
+              ? <Navigate to={user?.userType === 'company' ? '/company-dashboard' : '/influencer-dashboard'} /> 
+              : <Home />
+          } />
+          <Route path="/dashboard" element={<ProtectedRoute><UnifiedDashboard /></ProtectedRoute>} />
+          <Route path="/dashboard-selector" element={<ProtectedRoute><DashboardSelector /></ProtectedRoute>} />
           <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
           <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
           <Route path="/creator-login" element={<PublicRoute><CreatorLogin /></PublicRoute>} />
           <Route path="/creator-register" element={<PublicRoute><CreatorRegister /></PublicRoute>} />
           <Route path="/setup" element={<ProtectedRoute><CampaignSetup /></ProtectedRoute>} />
           <Route path="/search" element={<ProtectedRoute><InfluencerSearch /></ProtectedRoute>} />
+          <Route path="/campaign-setup" element={<ProtectedRoute><CampaignSetup /></ProtectedRoute>} />
+          <Route path="/influencer-dashboard" element={<ProtectedRoute><InfluencerDashboard /></ProtectedRoute>} />
+          <Route path="/company-dashboard" element={<ProtectedRoute><CompanyDashboard /></ProtectedRoute>} />
           <Route path="/marketplace" element={<ProtectedRoute><Marketplace /></ProtectedRoute>} />
           <Route path="/ai-tools" element={<ProtectedRoute><AITools /></ProtectedRoute>} />
+          <Route path="/calendar" element={<ProtectedRoute><Calendar /></ProtectedRoute>} />
+          <Route path="/analytics" element={<ProtectedRoute><Analytics /></ProtectedRoute>} />
+          <Route path="/messages" element={<ProtectedRoute><MessageCenter /></ProtectedRoute>} />
+          <Route path="/portfolios" element={<ProtectedRoute><Portfolios /></ProtectedRoute>} />
+          <Route path="/portfolio/:id" element={<ProtectedRoute><PortfolioDetail /></ProtectedRoute>} />
         </Routes>
       </main>
       {isAuthenticated && <Chatbot />}

@@ -84,18 +84,45 @@ const CampaignSetup = () => {
     <div className="min-h-screen theme-gradient py-8 px-4">
       <div className="container mx-auto max-w-4xl">
         {/* Header */}
-        <div className="modern-card p-6 mb-8">
-          <div className="flex items-center space-x-4">
-            <button onClick={() => navigate('/')} className="text-slate-600 hover:text-slate-900">
-              <ArrowLeft className="w-5 h-5" />
-            </button>
-            <h1 className="text-2xl font-bold text-slate-900">ICY Brand Setup</h1>
+        <div className="modern-card p-8 mb-8">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-4">
+              <button onClick={() => navigate('/')} className="text-slate-600 hover:text-slate-900 p-2 rounded-lg hover:bg-slate-100">
+                <ArrowLeft className="w-5 h-5" />
+              </button>
+              <div>
+                <h1 className="text-3xl font-bold text-slate-900">Campaign Setup</h1>
+                <p className="text-slate-600">Create your influencer marketing campaign in 4 simple steps</p>
+              </div>
+            </div>
+            <div className="text-sm text-slate-500">
+              Step {currentStep} of 4
+            </div>
+          </div>
+          
+          {/* Progress Bar */}
+          <div className="mt-6">
+            <div className="flex items-center justify-between mb-2">
+              {['Brand Setup', 'Audience & Tone', 'Goals & Platforms', 'Budget'].map((step, index) => (
+                <div key={index} className={`text-sm font-medium ${
+                  index + 1 <= currentStep ? 'text-purple-600' : 'text-slate-400'
+                }`}>
+                  {step}
+                </div>
+              ))}
+            </div>
+            <div className="w-full bg-slate-200 rounded-full h-2">
+              <div 
+                className="bg-gradient-to-r from-purple-600 to-pink-600 h-2 rounded-full transition-all duration-300"
+                style={{ width: `${(currentStep / 4) * 100}%` }}
+              ></div>
+            </div>
           </div>
         </div>
 
 
 
-        <form onSubmit={handleSubmit} className="modern-card p-6">
+        <form onSubmit={handleSubmit} className="modern-card p-8">
           {/* Step 1: Brand Basics */}
           {currentStep === 1 && (
             <div className="space-y-6">
