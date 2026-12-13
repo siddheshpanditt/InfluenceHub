@@ -1,41 +1,46 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
-import { Rocket, Github, Twitter, Mail } from 'lucide-react'
+import { Rocket, Github, Mail } from 'lucide-react'
 
 const Footer = () => {
   return (
     <footer className="glass-card border-t border-white/20 mt-20">
-      <div className="container mx-auto px-4 py-12">
+      <div className="container mx-auto max-w-7xl px-4 sm:px-6 py-12">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           {/* Brand */}
           <div className="md:col-span-2">
             <div className="flex items-center space-x-3 mb-4">
-              <div className="flex items-center justify-center w-10 h-10 bg-gradient-to-r from-blue-600 to-purple-600 rounded-lg">
-                <Rocket className="w-6 h-6 text-white" />
+              <div className="flex items-center justify-center w-10 h-10 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-xl">
+                <Rocket className="w-5 h-5 text-white" />
               </div>
               <div>
-                <h2 className="text-xl font-bold text-white">ICY</h2>
-                <p className="text-white/60 text-sm">Influencer Outreach Agent</p>
+                <h2 className="text-xl font-bold text-white">InfluenceHub</h2>
+                <p className="text-white/70 text-xs sm:text-sm">
+                  AI-First Influencer Marketing & Creator Intelligence Platform
+                </p>
               </div>
             </div>
-            <p className="text-white/70 max-w-md">
-              AI-powered influencer marketing platform that turns guesswork into data-driven success. 
-              Find perfect influencers, analyze brand fit, and automate personalized outreach.
+            <p className="text-white/75 text-sm max-w-md leading-relaxed">
+              Unified workspace for D2C brands, creators, and agencies — combining AI discovery,
+              evidence-based authenticity checks, campaign workflows, and contract billing.
             </p>
           </div>
 
           {/* Quick Links */}
           <div>
-            <h3 className="text-white font-semibold mb-4">Quick Links</h3>
-            <div className="space-y-2">
-              <Link to="/setup" className="block text-white/70 hover:text-white transition-colors">
-                Create Campaign
+            <h3 className="text-white font-semibold mb-4">Platform</h3>
+            <div className="space-y-2 text-sm">
+              <Link to="/login" className="block text-white/75 hover:text-white transition-colors">
+                Sign In
               </Link>
-              <Link to="/search" className="block text-white/70 hover:text-white transition-colors">
-                Find Influencers
+              <Link to="/register" className="block text-white/75 hover:text-white transition-colors">
+                Create Workspace
               </Link>
-              <Link to="/analytics" className="block text-white/70 hover:text-white transition-colors">
-                Analytics
+              <Link to="/search" className="block text-white/75 hover:text-white transition-colors">
+                AI Creator Discovery
+              </Link>
+              <Link to="/billing" className="block text-white/75 hover:text-white transition-colors">
+                Contracts & Billing
               </Link>
             </div>
           </div>
@@ -45,36 +50,36 @@ const Footer = () => {
             <h3 className="text-white font-semibold mb-4">Connect</h3>
             <div className="flex space-x-4">
               <a
-                href="#"
-                className="text-white/70 hover:text-white transition-colors transform hover:scale-110"
+                href="https://github.com/siddheshpanditt/InfluenceHub"
+                target="_blank"
+                rel="noreferrer"
+                aria-label="GitHub Repository"
+                className="text-white/75 hover:text-white transition-colors"
               >
                 <Github className="w-5 h-5" />
               </a>
-              <a
-                href="#"
-                className="text-white/70 hover:text-white transition-colors transform hover:scale-110"
-              >
-                <Twitter className="w-5 h-5" />
-              </a>
-              <a
-                href="#"
-                className="text-white/70 hover:text-white transition-colors transform hover:scale-110"
+              <Link
+                to="/login"
+                aria-label="Contact & Demo"
+                className="text-white/75 hover:text-white transition-colors"
               >
                 <Mail className="w-5 h-5" />
-              </a>
+              </Link>
             </div>
           </div>
         </div>
 
         {/* Bottom */}
-        <div className="border-t border-white/10 mt-8 pt-8 flex flex-col md:flex-row justify-between items-center">
-          <p className="text-white/60 text-sm">
-            © 2024 ICY Influencer Outreach Agent. Built for hackathon success.
+        <div className="border-t border-white/10 mt-8 pt-6 flex flex-col md:flex-row justify-between items-center gap-4">
+          <p className="text-white/70 text-sm">
+            © 2026 InfluenceHub. Built for modern creator-led brands and agencies.
           </p>
-          <div className="flex space-x-6 mt-4 md:mt-0">
-            <span className="text-white/60 text-sm">AI-Powered</span>
-            <span className="text-white/60 text-sm">Data-Driven</span>
-            <span className="text-white/60 text-sm">Results-Focused</span>
+          <div className="flex flex-wrap gap-4 text-white/70 text-xs sm:text-sm">
+            <span>MongoDB Atlas</span>
+            <span>•</span>
+            <span>JWT RBAC</span>
+            <span>•</span>
+            <span>AI Copilot</span>
           </div>
         </div>
       </div>
