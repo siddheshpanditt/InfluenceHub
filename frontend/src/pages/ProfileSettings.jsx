@@ -26,17 +26,17 @@ const ProfileSettings = () => {
     <div className="min-h-screen bg-slate-50 py-10 px-4">
       <div className="max-w-3xl mx-auto">
         <div className="modern-card p-8">
-          <div className="flex items-center justify-between border-b border-slate-200 pb-6 mb-6">
-            <div className="flex items-center space-x-4">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 flex items-center justify-center text-white text-xl font-bold">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-6 mb-6">
+            <div className="flex items-center space-x-4 min-w-0">
+              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 flex items-center justify-center text-white text-lg sm:text-xl font-bold shrink-0">
                 {user?.name?.charAt(0) || 'U'}
               </div>
-              <div>
-                <h1 className="text-2xl font-bold text-slate-900">Account & Workspace Settings</h1>
-                <p className="text-slate-600 text-sm">{user?.email}</p>
+              <div className="min-w-0">
+                <h1 className="text-xl sm:text-2xl font-bold text-slate-900 truncate">Account & Workspace Settings</h1>
+                <p className="text-slate-600 text-sm truncate">{user?.email}</p>
               </div>
             </div>
-            <span className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
+            <span className="self-start sm:self-auto inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 whitespace-nowrap shrink-0">
               <ShieldCheck className="w-4 h-4" />
               <span>{user?.userType === 'company' ? 'Brand Workspace' : 'Creator Account'}</span>
             </span>

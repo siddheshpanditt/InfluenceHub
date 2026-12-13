@@ -54,11 +54,11 @@ const Home = () => {
               </div>
               <span className="text-xl font-bold text-white">InfluenceHub</span>
             </Link>
-            <div className="flex items-center space-x-3">
-              <Link to="/login" className="text-white/90 hover:text-white text-sm font-medium px-3 py-2 rounded-lg hover:bg-white/10 transition-colors">
+            <div className="flex items-center space-x-2 sm:space-x-3 shrink-0">
+              <Link to="/login" className="text-white/90 hover:text-white text-xs sm:text-sm font-medium px-2.5 sm:px-3 py-2 rounded-lg hover:bg-white/10 transition-colors whitespace-nowrap">
                 Sign In
               </Link>
-              <Link to="/register" className="bg-white text-purple-700 hover:bg-purple-50 text-sm font-semibold px-4 py-2 rounded-lg shadow-sm transition-colors">
+              <Link to="/register" className="bg-white text-purple-700 hover:bg-purple-50 text-xs sm:text-sm font-semibold px-3 sm:px-4 py-2 rounded-lg shadow-sm transition-colors whitespace-nowrap">
                 Get Started
               </Link>
             </div>
