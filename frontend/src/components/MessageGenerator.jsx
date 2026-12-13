@@ -1,7 +1,8 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { Send, Copy, RefreshCw, Sparkles } from 'lucide-react'
 import toast from 'react-hot-toast'
+import { apiCall } from '../utils/api'
 
 const MessageGenerator = ({ influencer, onSend }) => {
   const [formData, setFormData] = useState({
@@ -13,25 +14,27 @@ const MessageGenerator = ({ influencer, onSend }) => {
   })
   const [generatedMessage, setGeneratedMessage] = useState('')
   const [loading, setLoading] = useState(false)
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(influencer?.email || '')
+
+  useEffect(() => {
+    setFormData((prev) => ({ ...prev, influencer_name: influencer?.name || '' }))
+    setEmail(influencer?.email || '')
+  }, [influencer])
 
   const generateMessage = async () => {
     setLoading(true)
     try {
-      const response = await fetch('http://localhost:8000/api/ai/message-generator', {
+      const data = await apiCall('/ai/message-generator', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData)
       })
-      
-      const data = await response.json()
       if (data.success) {
         setGeneratedMessage(data.message)
         toast.success('Message generated successfully!')
       }
     } catch (error) {
       console.error('Error generating message:', error)
-      toast.error('Failed to generate message')
+      toast.error(error.message || 'Failed to generate message')
     } finally {
       setLoading(false)
     }
@@ -44,25 +47,24 @@ const MessageGenerator = ({ influencer, onSend }) => {
     }
 
     try {
-      const response = await fetch('http://localhost:8000/api/messages/send-email', {
+      const data = await apiCall('/messages/send-email', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          email: email,
-          subject: `Partnership Opportunity from ${formData.brand_name}`,
+          email,
+          subject: `Partnership Opportunity from ${formData.brand_name || 'InfluenceHub Brand'}`,
           message: generatedMessage,
-          brand_name: formData.brand_name
+          brand_name: formData.brand_name || 'InfluenceHub Brand',
+          influencer_name: formData.influencer_name || influencer?.name,
+          influencer_id: influencer?.id ? String(influencer.id) : ''
         })
       })
-      
-      const data = await response.json()
       if (data.success) {
-        toast.success('Message sent successfully!')
-        if (onSend) onSend()
+        toast.success('Message sent and saved to history!')
+        if (onSend) onSend(data.data)
       }
     } catch (error) {
       console.error('Error sending message:', error)
-      toast.error('Failed to send message')
+      toast.error(error.message || 'Failed to send message')
     }
   }
 

@@ -43,12 +43,13 @@ const Register = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    const success = await register(formData)
+    const normalizedType = userType === 'brand' ? 'company' : 'influencer'
+    const success = await register({ ...formData, userType: normalizedType })
     if (success) {
-      if (userType === 'influencer') {
+      if (normalizedType === 'influencer') {
         navigate('/influencer-dashboard')
       } else {
-        navigate('/')
+        navigate('/company-dashboard')
       }
     }
   }

@@ -1,62 +1,44 @@
 import React, { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
-import { MessageSquare, Send, Plus, Search, Filter } from 'lucide-react'
+import { MessageSquare, Send, Search } from 'lucide-react'
 import MessageGenerator from '../components/MessageGenerator'
-import toast from 'react-hot-toast'
+import { apiCall } from '../utils/api'
 
 const MessageCenter = () => {
   const [activeTab, setActiveTab] = useState('compose')
   const [messages, setMessages] = useState([])
+  const [influencers, setInfluencers] = useState([])
   const [selectedInfluencer, setSelectedInfluencer] = useState(null)
   const [searchTerm, setSearchTerm] = useState('')
 
-  const mockInfluencers = [
-    {
-      id: '1',
-      name: 'Sarah Johnson',
-      handle: '@sarahjohnson',
-      platform: 'instagram',
-      followers: 45000,
-      engagement_rate: 4.2,
-      niche: 'Beauty & Lifestyle',
-      email: 'sarah@example.com'
-    },
-    {
-      id: '2',
-      name: 'Mike Chen',
-      handle: '@mikechen',
-      platform: 'youtube',
-      followers: 125000,
-      engagement_rate: 3.8,
-      niche: 'Technology',
-      email: 'mike@example.com'
-    },
-    {
-      id: '3',
-      name: 'Emma Wilson',
-      handle: '@emmawilson',
-      platform: 'instagram',
-      followers: 67000,
-      engagement_rate: 5.1,
-      niche: 'Fitness & Health',
-      email: 'emma@example.com'
+  const loadData = async () => {
+    try {
+      const [infRes, msgRes] = await Promise.all([
+        apiCall('/influencers'),
+        apiCall('/messages')
+      ])
+      if (infRes?.data) setInfluencers(infRes.data)
+      if (msgRes?.data) setMessages(msgRes.data)
+    } catch (error) {
+      console.error('Error loading message center data:', error)
     }
-  ]
+  }
 
-  const handleMessageSent = () => {
-    setMessages(prev => [...prev, {
-      id: Date.now(),
-      influencer: selectedInfluencer,
-      timestamp: new Date().toISOString(),
-      status: 'sent'
-    }])
+  useEffect(() => {
+    loadData()
+  }, [])
+
+  const handleMessageSent = async () => {
+    await loadData()
     setSelectedInfluencer(null)
     setActiveTab('sent')
   }
 
-  const filteredInfluencers = mockInfluencers.filter(influencer =>
-    influencer.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    influencer.handle.toLowerCase().includes(searchTerm.toLowerCase())
+  const filteredInfluencers = influencers.filter(
+    (influencer) =>
+      influencer.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (influencer.handle || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (influencer.niche || '').toLowerCase().includes(searchTerm.toLowerCase())
   )
 
   return (
@@ -69,7 +51,7 @@ const MessageCenter = () => {
         >
           <h1 className="text-4xl font-bold text-slate-900 mb-4">Message Center</h1>
           <p className="text-xl text-slate-600">
-            Generate and send personalized messages to influencers
+            Generate and send personalized messages persisted in MongoDB
           </p>
         </motion.div>
 
@@ -92,7 +74,7 @@ const MessageCenter = () => {
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            Sent ({messages.length})
+            History ({messages.length})
           </button>
         </div>
 
@@ -100,8 +82,10 @@ const MessageCenter = () => {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             <div className="lg:col-span-1">
               <div className="bg-white rounded-2xl p-6 shadow-lg border border-slate-200">
-                <h3 className="text-lg font-semibold text-slate-900 mb-4">Select Influencer</h3>
-                
+                <h3 className="text-lg font-semibold text-slate-900 mb-4">
+                  Select Influencer ({filteredInfluencers.length})
+                </h3>
+
                 <div className="relative mb-4">
                   <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 transform -translate-y-1/2" />
                   <input
@@ -131,7 +115,7 @@ const MessageCenter = () => {
                         </div>
                         <div className="flex-1">
                           <h4 className="font-semibold text-slate-900">{influencer.name}</h4>
-                          <p className="text-sm text-slate-600">{influencer.handle}</p>
+                          <p className="text-sm text-slate-600">@{influencer.handle.replace(/^@/, '')}</p>
                           <p className="text-xs text-slate-500">{influencer.niche}</p>
                         </div>
                       </div>
@@ -147,15 +131,14 @@ const MessageCenter = () => {
             <div className="lg:col-span-2">
               {selectedInfluencer ? (
                 <MessageGenerator
+                  key={selectedInfluencer.id}
                   influencer={selectedInfluencer}
                   onSend={handleMessageSent}
                 />
               ) : (
                 <div className="bg-white rounded-2xl p-12 shadow-lg border border-slate-200 text-center">
                   <MessageSquare className="w-16 h-16 text-slate-300 mx-auto mb-4" />
-                  <h3 className="text-xl font-semibold text-slate-900 mb-2">
-                    Select an Influencer
-                  </h3>
+                  <h3 className="text-xl font-semibold text-slate-900 mb-2">Select an Influencer</h3>
                   <p className="text-slate-600">
                     Choose an influencer from the list to start generating personalized messages
                   </p>
@@ -167,28 +150,37 @@ const MessageCenter = () => {
 
         {activeTab === 'sent' && (
           <div className="bg-white rounded-2xl p-6 shadow-lg border border-slate-200">
-            <h3 className="text-xl font-bold text-slate-900 mb-6">Sent Messages</h3>
-            
+            <h3 className="text-xl font-bold text-slate-900 mb-6">Outreach Message History</h3>
+
             {messages.length > 0 ? (
               <div className="space-y-4">
                 {messages.map((message) => (
                   <div key={message.id} className="border border-slate-200 rounded-lg p-4">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center space-x-3">
-                        <div className="w-10 h-10 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full flex items-center justify-center text-white font-bold">
-                          {message.influencer.name.charAt(0)}
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex items-start space-x-3">
+                        <div className="w-10 h-10 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full flex items-center justify-center text-white font-bold shrink-0">
+                          {(message.influencer_name || 'C').charAt(0)}
                         </div>
                         <div>
-                          <h4 className="font-semibold text-slate-900">{message.influencer.name}</h4>
-                          <p className="text-sm text-slate-600">{message.influencer.handle}</p>
+                          <h4 className="font-semibold text-slate-900">{message.influencer_name}</h4>
+                          <p className="text-sm text-slate-500">
+                            {message.recipient_email || message.influencer_handle || 'Outreach message'}
+                          </p>
+                          <p className="text-sm text-slate-700 mt-2 line-clamp-2">{message.message}</p>
                         </div>
                       </div>
-                      <div className="text-right">
-                        <span className="px-3 py-1 bg-green-100 text-green-700 rounded-full text-sm font-medium">
-                          Sent
+                      <div className="text-right shrink-0">
+                        <span
+                          className={`px-3 py-1 rounded-full text-xs font-medium ${
+                            message.status === 'sent'
+                              ? 'bg-green-100 text-green-700'
+                              : 'bg-amber-100 text-amber-700'
+                          }`}
+                        >
+                          {message.status || 'sent'}
                         </span>
                         <p className="text-xs text-slate-500 mt-1">
-                          {new Date(message.timestamp).toLocaleDateString()}
+                          {new Date(message.sent_at || message.created_at).toLocaleDateString()}
                         </p>
                       </div>
                     </div>

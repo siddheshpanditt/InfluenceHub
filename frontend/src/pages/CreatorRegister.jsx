@@ -17,8 +17,8 @@ const CreatorRegister = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    const success = await register({ ...formData, type: 'creator' })
-    if (success) navigate('/creator-dashboard')
+    const success = await register({ ...formData, userType: 'influencer' })
+    if (success) navigate('/influencer-dashboard')
   }
 
   return (

@@ -22,6 +22,17 @@ const Login = () => {
     }
   }
 
+  const handleDemoLogin = async (type) => {
+    setUserType(type)
+    const email = type === 'company' ? 'demo@company.com' : 'demo@influencer.com'
+    const password = 'password123'
+    setFormData({ email, password })
+    const success = await login(email, password, type)
+    if (success) {
+      navigate(type === 'company' ? '/company-dashboard' : '/influencer-dashboard')
+    }
+  }
+
   return (
     <div className="min-h-screen flex items-center justify-center px-4">
       <div className="w-full max-w-md">
@@ -129,11 +140,28 @@ const Login = () => {
               </Link>
             </p>
             <div className="pt-6 border-t border-slate-200">
-              <p className="text-sm text-slate-500 mb-3">Demo Login - Use any credentials:</p>
-              <div className="flex flex-col space-y-2 text-xs text-slate-400">
-                <span>📧 demo@company.com / password123</span>
-                <span>👤 demo@influencer.com / password123</span>
+              <p className="text-sm text-slate-500 mb-3">Quick Demo Accounts (Seeded in MongoDB):</p>
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => handleDemoLogin('company')}
+                  disabled={loading}
+                  className="px-3 py-2 text-xs font-medium rounded-lg border border-purple-200 bg-purple-50 text-purple-700 hover:bg-purple-100 transition-colors"
+                >
+                  Demo Company
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDemoLogin('influencer')}
+                  disabled={loading}
+                  className="px-3 py-2 text-xs font-medium rounded-lg border border-pink-200 bg-pink-50 text-pink-700 hover:bg-pink-100 transition-colors"
+                >
+                  Demo Influencer
+                </button>
               </div>
+              <p className="text-xs text-slate-400 mt-2">
+                demo@company.com / demo@influencer.com • password123
+              </p>
             </div>
           </div>
 

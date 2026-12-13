@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useReducer, useEffect } from 'react'
 import toast from 'react-hot-toast'
+import { apiCall } from '../utils/api'
 
 const AuthContext = createContext()
 
@@ -26,59 +27,100 @@ export const AuthProvider = ({ children }) => {
   const [state, dispatch] = useReducer(authReducer, initialState)
 
   useEffect(() => {
-    const token = localStorage.getItem('icy-token')
-    const userData = localStorage.getItem('icy-user')
-    
-    if (token && userData) {
-      try {
-        const user = JSON.parse(userData)
-        dispatch({ type: 'SET_USER', payload: user })
-      } catch (error) {
-        localStorage.removeItem('icy-token')
-        localStorage.removeItem('icy-user')
+    const initAuth = async () => {
+      const token = localStorage.getItem('icy-token')
+      if (!token) {
+        dispatch({ type: 'SET_LOADING', payload: false })
+        return
       }
+
+      try {
+        const res = await apiCall('/auth/me')
+        if (res?.user) {
+          localStorage.setItem('icy-user', JSON.stringify(res.user))
+          dispatch({ type: 'SET_USER', payload: res.user })
+          return
+        }
+      } catch (err) {
+        // Clear invalid/expired tokens; keep cached user only if network/503 is transient?
+        // On 401 specifically, clear session
+        if (err.status === 401) {
+          localStorage.removeItem('icy-token')
+          localStorage.removeItem('icy-user')
+        } else {
+          const cached = localStorage.getItem('icy-user')
+          if (cached) {
+            try {
+              dispatch({ type: 'SET_USER', payload: JSON.parse(cached) })
+              return
+            } catch {
+              // ignore parse error
+            }
+          }
+        }
+      }
+      dispatch({ type: 'SET_LOADING', payload: false })
     }
-    dispatch({ type: 'SET_LOADING', payload: false })
+
+    initAuth()
   }, [])
 
   const login = async (email, password, userType = 'company') => {
     dispatch({ type: 'SET_LOADING', payload: true })
-    
-    // Mock authentication
-    await new Promise(resolve => setTimeout(resolve, 1000))
-    
-    const user = {
-      id: Date.now(),
-      email: email,
-      name: email.split('@')[0],
-      userType: userType,
-      company: userType === 'company' ? email.split('@')[0] + ' Company' : null,
-      avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop&crop=face'
+    try {
+      const res = await apiCall('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email, password, userType })
+      })
+
+      localStorage.setItem('icy-token', res.token)
+      localStorage.setItem('icy-user', JSON.stringify(res.user))
+      dispatch({ type: 'SET_USER', payload: res.user })
+      toast.success(`Welcome back, ${res.user.name}!`)
+      return true
+    } catch (error) {
+      dispatch({ type: 'SET_LOADING', payload: false })
+      toast.error(error.message || 'Sign in failed')
+      return false
     }
-    
-    localStorage.setItem('icy-token', 'auth-token-' + Date.now())
-    localStorage.setItem('icy-user', JSON.stringify(user))
-    dispatch({ type: 'SET_USER', payload: user })
-    toast.success('Welcome to InfluenceHub!')
-    return true
   }
 
   const register = async (userData) => {
     dispatch({ type: 'SET_LOADING', payload: true })
-    
-    await new Promise(resolve => setTimeout(resolve, 1000))
-    
-    const user = {
-      id: Date.now(),
-      ...userData,
-      avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop&crop=face'
+    try {
+      const res = await apiCall('/auth/register', {
+        method: 'POST',
+        body: JSON.stringify(userData)
+      })
+
+      localStorage.setItem('icy-token', res.token)
+      localStorage.setItem('icy-user', JSON.stringify(res.user))
+      dispatch({ type: 'SET_USER', payload: res.user })
+      toast.success('Account created and saved!')
+      return true
+    } catch (error) {
+      dispatch({ type: 'SET_LOADING', payload: false })
+      toast.error(error.message || 'Registration failed')
+      return false
     }
-    
-    localStorage.setItem('icy-token', 'auth-token-' + Date.now())
-    localStorage.setItem('icy-user', JSON.stringify(user))
-    dispatch({ type: 'SET_USER', payload: user })
-    toast.success('Account created successfully!')
-    return true
+  }
+
+  const updateProfile = async (updates) => {
+    try {
+      const res = await apiCall('/auth/profile', {
+        method: 'PUT',
+        body: JSON.stringify(updates)
+      })
+      if (res?.user) {
+        localStorage.setItem('icy-user', JSON.stringify(res.user))
+        dispatch({ type: 'SET_USER', payload: res.user })
+        toast.success('Profile updated!')
+        return res.user
+      }
+    } catch (error) {
+      toast.error(error.message || 'Failed to update profile')
+    }
+    return null
   }
 
   const logout = () => {
@@ -89,7 +131,7 @@ export const AuthProvider = ({ children }) => {
   }
 
   return (
-    <AuthContext.Provider value={{ ...state, login, register, logout }}>
+    <AuthContext.Provider value={{ ...state, login, register, updateProfile, logout }}>
       {children}
     </AuthContext.Provider>
   )

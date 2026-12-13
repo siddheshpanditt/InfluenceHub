@@ -1,65 +1,57 @@
 import os
+from pathlib import Path
 from dotenv import load_dotenv
 
-load_dotenv()
+BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / ".env")
+
+
+def _parse_cors_origins(raw: str) -> list[str]:
+    origins = [item.strip() for item in raw.split(",") if item.strip()]
+    return origins or [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ]
+
 
 class Settings:
-    PROJECT_NAME: str = "ICY Influencer Outreach Agent"
-    PROJECT_VERSION: str = "1.0.0"
-    DESCRIPTION: str = "AI-powered influencer marketing platform that turns guesswork into data-driven success"
-    
-    # API Configuration
+    PROJECT_NAME: str = "InfluenceHub"
+    PROJECT_VERSION: str = "2.0.0"
+    DESCRIPTION: str = "Startup-ready AI Influencer Marketing Platform backed by MongoDB & JWT Auth"
+
     API_V1_STR: str = "/api/v1"
-    BACKEND_CORS_ORIGINS: list = ["http://localhost:3000", "http://127.0.0.1:3000"]
-    
-    # OpenAI Configuration
-    OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "sk-demo-key-for-hackathon")
-    
-    # Database Configuration
+    DEBUG: bool = os.getenv("DEBUG", "false").lower() == "true"
+    BACKEND_CORS_ORIGINS: list[str] = _parse_cors_origins(
+        os.getenv(
+            "CORS_ORIGINS",
+            "http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173",
+        )
+    )
+
+    # MongoDB
     MONGODB_URL: str = os.getenv("MONGODB_URL", "mongodb://localhost:27017")
-    DATABASE_NAME: str = "icy_influencer_db"
-    
-    # External APIs (Mock for hackathon)
-    INSTAGRAM_API_KEY: str = os.getenv("INSTAGRAM_API_KEY", "mock_instagram_key")
-    YOUTUBE_API_KEY: str = os.getenv("YOUTUBE_API_KEY", "mock_youtube_key")
-    TIKTOK_API_KEY: str = os.getenv("TIKTOK_API_KEY", "mock_tiktok_key")
-    
+    DATABASE_NAME: str = os.getenv("DATABASE_NAME", "influencehub_db")
+
+    # JWT Security
+    JWT_SECRET_KEY: str = os.getenv(
+        "JWT_SECRET_KEY", "influencehub-dev-secret-key-change-in-production-2026"
+    )
+    JWT_ALGORITHM: str = os.getenv("JWT_ALGORITHM", "HS256")
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "10080"))
+
+    # Optional OpenAI & SMTP
+    OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
+    SMTP_HOST: str = os.getenv("SMTP_HOST", "")
+    SMTP_PORT: int = int(os.getenv("SMTP_PORT", "587"))
+    SMTP_USER: str = os.getenv("SMTP_USER", "")
+    SMTP_PASSWORD: str = os.getenv("SMTP_PASSWORD", "")
+    SMTP_FROM: str = os.getenv("SMTP_FROM", "")
+
     # Application Settings
     MAX_INFLUENCERS_PER_CAMPAIGN: int = 20
     DEFAULT_PAGE_SIZE: int = 10
-    MESSAGE_GENERATION_TIMEOUT: int = 30
-    
-    # File Upload Settings
-    MAX_FILE_SIZE: int = 10 * 1024 * 1024  # 10MB
-    ALLOWED_EXTENSIONS: list = [".jpg", ".jpeg", ".png", ".pdf", ".txt"]
-    
-    @property
-    def database_url(self) -> str:
-        return f"{self.MONGODB_URL}/{self.DATABASE_NAME}"
 
-# Global settings instance
+
 settings = Settings()
-
-# API Tags for documentation
-api_tags_metadata = [
-    {
-        "name": "campaigns",
-        "description": "Operations with influencer campaigns. Create, manage, and track your outreach campaigns."
-    },
-    {
-        "name": "influencers", 
-        "description": "Search and analyze influencers across different platforms."
-    },
-    {
-        "name": "messages",
-        "description": "Manage outreach messages and track their performance."
-    },
-    {
-        "name": "analytics",
-        "description": "Get detailed analytics and insights about your campaigns."
-    },
-    {
-        "name": "health",
-        "description": "Health check and system status endpoints."
-    }
-]

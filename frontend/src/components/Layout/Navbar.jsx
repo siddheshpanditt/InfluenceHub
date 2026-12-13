@@ -1,7 +1,7 @@
 import React from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Rocket, Menu, X, Sparkles, LogOut } from 'lucide-react'
+import { Rocket, Menu, X, Sparkles, LogOut, Settings } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 
 const Navbar = () => {
@@ -131,6 +131,14 @@ const Navbar = () => {
                       <p className="text-slate-900 font-semibold">{user?.name || 'User'}</p>
                       <p className="text-slate-600 text-sm">{user?.email || 'user@example.com'}</p>
                     </div>
+                    <Link
+                      to="/settings"
+                      onClick={() => setShowUserMenu(false)}
+                      className="w-full flex items-center space-x-2 px-3 py-2 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors"
+                    >
+                      <Settings className="w-4 h-4" />
+                      <span>Profile Settings</span>
+                    </Link>
                     <motion.button
                       whileHover={{ backgroundColor: 'rgb(248 250 252)' }}
                       onClick={() => {

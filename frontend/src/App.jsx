@@ -24,6 +24,7 @@ import Analytics from './pages/Analytics'
 import MessageCenter from './pages/MessageCenter'
 import Portfolios from './pages/Portfolios'
 import PortfolioDetail from './pages/PortfolioDetail'
+import ProfileSettings from './pages/ProfileSettings'
 import Chatbot from './components/AI/ChatBot'
 
 const ProtectedRoute = ({ children }) => {
@@ -76,6 +77,7 @@ const AppContent = () => {
           <Route path="/messages" element={<ProtectedRoute><MessageCenter /></ProtectedRoute>} />
           <Route path="/portfolios" element={<ProtectedRoute><Portfolios /></ProtectedRoute>} />
           <Route path="/portfolio/:id" element={<ProtectedRoute><PortfolioDetail /></ProtectedRoute>} />
+          <Route path="/settings" element={<ProtectedRoute><ProfileSettings /></ProtectedRoute>} />
         </Routes>
       </main>
       {isAuthenticated && <Chatbot />}

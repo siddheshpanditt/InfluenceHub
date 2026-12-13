@@ -6,6 +6,7 @@ import {
   Instagram, Youtube, Send, Eye, Heart
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
+import { apiCall } from '../utils/api'
 import toast from 'react-hot-toast'
 
 const Marketplace = () => {
@@ -25,14 +26,11 @@ const Marketplace = () => {
 
   const fetchMarketplaceData = async () => {
     try {
-      const [brandsRes, influencersRes] = await Promise.all([
-        fetch('http://localhost:8000/api/marketplace/brands'),
-        fetch('http://localhost:8000/api/marketplace/influencers')
+      const [brandsData, influencersData] = await Promise.all([
+        apiCall('/marketplace/brands'),
+        apiCall('/marketplace/influencers')
       ])
-      
-      const brandsData = await brandsRes.json()
-      const influencersData = await influencersRes.json()
-      
+
       if (brandsData.success) setBrands(brandsData.data)
       if (influencersData.success) setInfluencers(influencersData.data)
     } catch (error) {
@@ -45,13 +43,10 @@ const Marketplace = () => {
 
   const sendEmail = async (emailData) => {
     try {
-      const response = await fetch('http://localhost:8000/api/messages/send-email', {
+      const data = await apiCall('/messages/send-email', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(emailData)
       })
-      
-      const data = await response.json()
       if (data.success) {
         toast.success('Email sent successfully!')
         setShowContactModal(false)
@@ -60,30 +55,27 @@ const Marketplace = () => {
       }
     } catch (error) {
       console.error('Email error:', error)
-      toast.error('Failed to send email')
+      toast.error(error.message || 'Failed to send email')
     }
   }
 
   const applyToBrand = async (brandId, message) => {
     try {
-      const response = await fetch('http://localhost:8000/api/marketplace/apply', {
+      const data = await apiCall('/marketplace/apply', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           brand_id: brandId,
-          influencer_id: user?.id,
+          influencer_id: user?.id ? String(user.id) : null,
           message: message
         })
       })
-      
-      const data = await response.json()
       if (data.success) {
-        toast.success('Application submitted successfully!')
+        toast.success('Application submitted and saved!')
         setShowContactModal(false)
       }
     } catch (error) {
       console.error('Application error:', error)
-      toast.error('Failed to submit application')
+      toast.error(error.message || 'Failed to submit application')
     }
   }
 

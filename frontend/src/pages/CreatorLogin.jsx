@@ -11,8 +11,8 @@ const CreatorLogin = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    const success = await login(formData.email, formData.password, 'creator')
-    if (success) navigate('/creator-dashboard')
+    const success = await login(formData.email, formData.password, 'influencer')
+    if (success) navigate('/influencer-dashboard')
   }
 
   return (

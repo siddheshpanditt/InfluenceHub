@@ -5,6 +5,7 @@ import {
   Clock, MapPin, Users, Edit, Trash2, CheckCircle, AlertCircle
 } from 'lucide-react'
 import toast from 'react-hot-toast'
+import { apiCall } from '../utils/api'
 
 const Calendar = () => {
   const [currentDate, setCurrentDate] = useState(new Date())
@@ -20,9 +21,7 @@ const Calendar = () => {
 
   const fetchEvents = async () => {
     try {
-      const response = await fetch('http://localhost:8000/api/events')
-      const data = await response.json()
-      
+      const data = await apiCall('/events')
       if (data.success) {
         setEvents(data.data)
       }
@@ -36,13 +35,10 @@ const Calendar = () => {
 
   const createEvent = async (eventData) => {
     try {
-      const response = await fetch('http://localhost:8000/api/events', {
+      const data = await apiCall('/events', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(eventData)
       })
-      
-      const data = await response.json()
       if (data.success) {
         setEvents(prev => [...prev, data.data])
         toast.success('Event created successfully!')
@@ -51,21 +47,18 @@ const Calendar = () => {
       }
     } catch (error) {
       console.error('Error creating event:', error)
-      toast.error('Failed to create event')
+      toast.error(error.message || 'Failed to create event')
     }
   }
 
   const updateEvent = async (eventId, eventData) => {
     try {
-      const response = await fetch(`http://localhost:8000/api/events/${eventId}`, {
+      const data = await apiCall(`/events/${eventId}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(eventData)
       })
-      
-      const data = await response.json()
       if (data.success) {
-        setEvents(prev => prev.map(event => 
+        setEvents(prev => prev.map(event =>
           event.id === eventId ? data.data : event
         ))
         toast.success('Event updated successfully!')
@@ -74,24 +67,22 @@ const Calendar = () => {
       }
     } catch (error) {
       console.error('Error updating event:', error)
-      toast.error('Failed to update event')
+      toast.error(error.message || 'Failed to update event')
     }
   }
 
   const deleteEvent = async (eventId) => {
     try {
-      const response = await fetch(`http://localhost:8000/api/events/${eventId}`, {
+      const data = await apiCall(`/events/${eventId}`, {
         method: 'DELETE'
       })
-      
-      const data = await response.json()
       if (data.success) {
         setEvents(prev => prev.filter(event => event.id !== eventId))
         toast.success('Event deleted successfully!')
       }
     } catch (error) {
       console.error('Error deleting event:', error)
-      toast.error('Failed to delete event')
+      toast.error(error.message || 'Failed to delete event')
     }
   }
 
