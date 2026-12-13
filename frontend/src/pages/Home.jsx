@@ -1,444 +1,482 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { motion } from 'framer-motion'
-import { Rocket, Users, TrendingUp, Star, BarChart3, MessageSquare, Plus, Eye, Instagram, Youtube } from 'lucide-react'
-import { useCampaign } from '../contexts/CampaignContext'
-import { useAuth } from '../contexts/AuthContext'
-import { apiCall, formatNumber } from '../utils/api'
-import FeatureShowcase from '../components/UI/FeatureShowcase'
-import DemoSection from '../components/UI/DemoSection'
+import {
+  ArrowRight,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  BarChart3,
+  Building2,
+  Megaphone,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Layers,
+  CreditCard,
+  Globe
+} from 'lucide-react'
+import { AreaChart, Area, ResponsiveContainer, XAxis, Tooltip } from 'recharts'
 import Footer from '../components/Layout/Footer'
 
-const Home = () => {
-  const { isAuthenticated } = useAuth()
-  const { campaigns, fetchAnalytics, loading } = useCampaign()
-  const [dashboardStats, setDashboardStats] = useState(null)
-  const [liveInfluencers, setLiveInfluencers] = useState([])
-  const [loadingInfluencers, setLoadingInfluencers] = useState(false)
+const PREVIEW_SERIES = [
+  { day: 'Mon', reach: 120, eng: 8.5 },
+  { day: 'Tue', reach: 148, eng: 9.8 },
+  { day: 'Wed', reach: 175, eng: 11.4 },
+  { day: 'Thu', reach: 210, eng: 14.1 },
+  { day: 'Fri', reach: 245, eng: 16.8 }
+]
 
-  useEffect(() => {
-    if (isAuthenticated && campaigns && campaigns.length > 0) {
-      const loadDashboardData = async () => {
-        try {
-          const stats = await fetchAnalytics(campaigns[0].id)
-          setDashboardStats(stats)
-        } catch (error) {
-          console.error('Error loading dashboard stats:', error)
-        }
-      }
-      loadDashboardData()
-    }
-  }, [campaigns, isAuthenticated])
-
-  useEffect(() => {
-    if (isAuthenticated) {
-      setLoadingInfluencers(true)
-      apiCall('/influencers')
-        .then((res) => {
-          if (res?.data) {
-            setLiveInfluencers(res.data.slice(0, 3))
-          }
-        })
-        .catch(() => {})
-        .finally(() => setLoadingInfluencers(false))
-    }
-  }, [isAuthenticated])
-
-  if (!isAuthenticated) {
-    return (
-      <div className="min-h-screen theme-gradient overflow-x-hidden">
-        <header className="sticky top-0 z-40 bg-slate-950/30 backdrop-blur-md border-b border-white/10">
-          <div className="container mx-auto max-w-7xl px-4 sm:px-6 h-16 flex items-center justify-between">
-            <Link to="/" className="flex items-center space-x-2.5">
-              <div className="w-9 h-9 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-xl flex items-center justify-center shadow-md">
-                <Rocket className="w-5 h-5 text-white" />
-              </div>
-              <span className="text-xl font-bold text-white">InfluenceHub</span>
-            </Link>
-            <div className="flex items-center space-x-2 sm:space-x-3 shrink-0">
-              <Link to="/login" className="text-white/90 hover:text-white text-xs sm:text-sm font-medium px-2.5 sm:px-3 py-2 rounded-lg hover:bg-white/10 transition-colors whitespace-nowrap">
-                Sign In
-              </Link>
-              <Link to="/register" className="bg-white text-purple-700 hover:bg-purple-50 text-xs sm:text-sm font-semibold px-3 sm:px-4 py-2 rounded-lg shadow-sm transition-colors whitespace-nowrap">
-                Get Started
-              </Link>
-            </div>
-          </div>
-        </header>
-        <div className="container mx-auto max-w-7xl px-4 sm:px-6 py-12 sm:py-16">
-          <motion.div 
-            initial={{ opacity: 0, y: 50 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8 }}
-            className="text-center mb-16"
-          >
-            <motion.div 
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ delay: 0.3, type: "spring", stiffness: 200 }}
-              className="flex items-center justify-center w-20 h-20 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-2xl mx-auto mb-8 shadow-2xl animate-pulse-glow"
-            >
-              <Rocket className="w-10 h-10 text-white" />
-            </motion.div>
-            <motion.h1 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.5 }}
-              className="text-4xl sm:text-5xl md:text-7xl font-bold text-white mb-6 text-glow break-words"
-            >
-              InfluenceHub
-            </motion.h1>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.6 }}
-              className="text-lg sm:text-2xl font-semibold text-purple-200 mb-4"
-            >
-              AI-Powered Influencer Marketing Platform
-            </motion.div>
-            <motion.p 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.7 }}
-              className="text-base sm:text-xl text-white/90 mb-8 max-w-3xl mx-auto leading-relaxed"
-            >
-              Transform your influencer marketing with AI-powered discovery, fraud detection, and personalized outreach. 
-              Find authentic influencers, analyze brand fit with 94% accuracy, and automate campaigns that drive real results.
-            </motion.p>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.8 }}
-              className="flex flex-wrap justify-center gap-4 mb-12 text-white/80"
-            >
-              <div className="flex items-center space-x-2 bg-white/10 px-4 py-2 rounded-full">
-                <span className="text-green-400">✓</span>
-                <span>Live Instagram Data</span>
-              </div>
-              <div className="flex items-center space-x-2 bg-white/10 px-4 py-2 rounded-full">
-                <span className="text-green-400">✓</span>
-                <span>9 AI Tools Suite</span>
-              </div>
-              <div className="flex items-center space-x-2 bg-white/10 px-4 py-2 rounded-full">
-                <span className="text-green-400">✓</span>
-                <span>95% Fraud Detection</span>
-              </div>
-              <div className="flex items-center space-x-2 bg-white/10 px-4 py-2 rounded-full">
-                <span className="text-green-400">✓</span>
-                <span>32% Higher Response Rates</span>
-              </div>
-            </motion.div>
-            <motion.div 
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.9 }}
-              className="flex flex-col sm:flex-row gap-6 justify-center"
-            >
-              <Link to="/login" className="btn-primary hover-lift">Get Started</Link>
-              <Link to="/register" className="btn-secondary hover-lift">Sign Up Free</Link>
-            </motion.div>
-          </motion.div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16">
-            {[
-              { 
-                icon: Users, 
-                title: "AI-Powered Discovery", 
-                desc: "Find perfect influencers across Instagram, YouTube & TikTok with advanced AI matching",
-                stats: "50K+ Influencers",
-                delay: 0.2 
-              },
-              { 
-                icon: TrendingUp, 
-                title: "Fraud Detection", 
-                desc: "Real-time authenticity analysis with 95% accuracy using live Instagram data",
-                stats: "95% Accuracy",
-                delay: 0.4 
-              },
-              { 
-                icon: Star, 
-                title: "Smart Automation", 
-                desc: "Personalized outreach messages with AI optimization for 32% higher response rates",
-                stats: "32% Higher Response",
-                delay: 0.6 
-              }
-            ].map((feature, index) => (
-              <motion.div 
-                key={index}
-                initial={{ opacity: 0, y: 50 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: feature.delay, duration: 0.6 }}
-                className="modern-card p-8 text-center hover-lift card-hover-effect group"
-              >
-                <motion.div
-                  whileHover={{ scale: 1.1, rotate: 5 }}
-                  transition={{ type: "spring", stiffness: 300 }}
-                  className="mb-6"
-                >
-                  <div className="w-16 h-16 bg-gradient-to-r from-purple-500 to-pink-500 rounded-2xl flex items-center justify-center mx-auto mb-4 group-hover:shadow-lg transition-all">
-                    <feature.icon className="w-8 h-8 text-white" />
-                  </div>
-                </motion.div>
-                <h3 className="text-xl font-bold text-slate-900 mb-3">{feature.title}</h3>
-                <p className="text-slate-600 mb-4 leading-relaxed">{feature.desc}</p>
-                <div className="text-sm font-semibold text-purple-600 bg-purple-50 px-3 py-1 rounded-full inline-block">
-                  {feature.stats}
-                </div>
-              </motion.div>
-            ))}
-          </div>
-          <motion.div 
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 1.2 }}
-            className="modern-card p-12 bg-gradient-to-r from-purple-50 to-pink-50 border-2 border-purple-100"
-          >
-            <div className="text-center mb-8">
-              <h2 className="text-3xl font-bold text-slate-900 mb-4">Trusted by Marketing Teams Worldwide</h2>
-              <p className="text-slate-600 text-lg">Join thousands of brands using InfluenceHub to scale their influencer marketing</p>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-8 text-center">
-              <motion.div whileHover={{ scale: 1.05 }} className="p-4">
-                <div className="text-4xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent mb-2">50K+</div>
-                <div className="text-slate-700 font-medium">Influencers Analyzed</div>
-              </motion.div>
-              <motion.div whileHover={{ scale: 1.05 }} className="p-4">
-                <div className="text-4xl font-bold bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent mb-2">32%</div>
-                <div className="text-slate-700 font-medium">Higher Response Rate</div>
-              </motion.div>
-              <motion.div whileHover={{ scale: 1.05 }} className="p-4">
-                <div className="text-4xl font-bold bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent mb-2">94%</div>
-                <div className="text-slate-700 font-medium">Brand Fit Accuracy</div>
-              </motion.div>
-              <motion.div whileHover={{ scale: 1.05 }} className="p-4">
-                <div className="text-4xl font-bold bg-gradient-to-r from-orange-600 to-red-600 bg-clip-text text-transparent mb-2">95%</div>
-                <div className="text-slate-700 font-medium">Fraud Detection</div>
-              </motion.div>
-            </div>
-          </motion.div>
-          
-          <FeatureShowcase />
-          <DemoSection />
-
-          {/* Use Cases Section */}
-          <section className="mt-20">
-            <div className="text-center mb-10">
-              <h2 className="text-3xl sm:text-4xl font-bold text-white mb-3">Built for Every Growth Team</h2>
-              <p className="text-white/80 text-base sm:text-lg max-w-2xl mx-auto">
-                Dedicated workspaces for D2C brands, creator talent, and full-service agencies.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {[
-                {
-                  title: 'D2C Brands & Startups',
-                  points: ['AI campaign-fit creator discovery', '11-stage campaign workflow & approvals', 'ROI, CPE & CPA budget intelligence']
-                },
-                {
-                  title: 'Creators & Influencers',
-                  points: ['Professional media kits & portfolios', 'Brand briefs, contracts & milestone tracking', 'Multi-platform audience analytics']
-                },
-                {
-                  title: 'Marketing Agencies',
-                  points: ['Multi-brand client retainer workspace', 'Creator shortlists & bulk outreach', 'White-label reporting & GST invoicing']
-                }
-              ].map((uc, idx) => (
-                <div key={idx} className="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-6 text-white">
-                  <h3 className="text-xl font-bold mb-3">{uc.title}</h3>
-                  <ul className="space-y-2 text-sm text-white/85">
-                    {uc.points.map((pt, i) => (
-                      <li key={i}>✓ {pt}</li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {/* Transparent Pricing */}
-          <section className="mt-20">
-            <div className="text-center mb-10">
-              <h2 className="text-3xl sm:text-4xl font-bold text-white mb-3">Transparent SaaS Pricing</h2>
-              <p className="text-white/80 text-base sm:text-lg">Start free. Scale when your creator program grows.</p>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {[
-                {
-                  tier: 'Starter',
-                  price: '₹0',
-                  period: '/month',
-                  desc: 'For early-stage founders & solo creators',
-                  features: ['Up to 3 active campaigns', 'AI Discovery & Fraud Checks', 'Creator Marketplace access', 'Sandbox Contract Templates']
-                },
-                {
-                  tier: 'Growth',
-                  price: '₹4,999',
-                  period: '/month',
-                  highlight: true,
-                  desc: 'For scaling D2C brands & marketing teams',
-                  features: ['Unlimited campaigns & 11-stage studio', 'AI Campaign Copilot with DB actions', 'Content approval workflows', 'CSV/PDF analytics & GST invoices']
-                },
-                {
-                  tier: 'Agency Pro',
-                  price: '₹14,999',
-                  period: '/month',
-                  desc: 'For agencies managing multiple brands',
-                  features: ['Multi-brand Client Command Center', 'Role-based team permissions', 'Priority API & WebSocket alerts', 'Dedicated audit trail & SLA']
-                }
-              ].map((plan, idx) => (
-                <div
-                  key={idx}
-                  className={`rounded-2xl p-6 sm:p-8 flex flex-col justify-between ${
-                    plan.highlight
-                      ? 'bg-white text-slate-900 shadow-2xl ring-2 ring-purple-300'
-                      : 'bg-white/10 backdrop-blur-md border border-white/20 text-white'
-                  }`}
-                >
-                  <div>
-                    <h3 className="text-xl font-bold mb-1">{plan.tier}</h3>
-                    <p className={`text-sm mb-4 ${plan.highlight ? 'text-slate-600' : 'text-white/75'}`}>{plan.desc}</p>
-                    <div className="mb-6">
-                      <span className="text-3xl sm:text-4xl font-extrabold">{plan.price}</span>
-                      <span className={`text-sm ${plan.highlight ? 'text-slate-500' : 'text-white/70'}`}>{plan.period}</span>
-                    </div>
-                    <ul className="space-y-2.5 text-sm mb-6">
-                      {plan.features.map((f, i) => (
-                        <li key={i}>• {f}</li>
-                      ))}
-                    </ul>
-                  </div>
-                  <Link
-                    to="/register"
-                    className={`block text-center py-3 rounded-xl font-semibold transition-all ${
-                      plan.highlight
-                        ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white hover:opacity-95'
-                        : 'bg-white text-purple-700 hover:bg-purple-50'
-                    }`}
-                  >
-                    Get Started
-                  </Link>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {/* FAQ */}
-          <section className="mt-20 mb-12">
-            <div className="text-center mb-8">
-              <h2 className="text-3xl font-bold text-white mb-2">Frequently Asked Questions</h2>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-5xl mx-auto">
-              {[
-                {
-                  q: 'Are creator metrics verified or demo data?',
-                  a: 'Every profile clearly displays its data source. Sample dataset profiles are labeled Demo Dataset, while connected OAuth profiles show live authorized metrics.'
-                },
-                {
-                  q: 'How does the AI Campaign Copilot work?',
-                  a: 'Copilot queries your live MongoDB campaigns, creators, and budgets, and asks explicit confirmation before creating or modifying records.'
-                },
-                {
-                  q: 'Are Razorpay / Stripe payments live?',
-                  a: 'Billing runs in Sandbox Mode by default until you configure production Razorpay or Stripe keys in backend/.env.'
-                },
-                {
-                  q: 'Does InfluenceHub support agencies?',
-                  a: 'Yes! Agencies get a dedicated Client Command Center to manage multiple brand retainers, campaigns, and creator contracts.'
-                }
-              ].map((item, idx) => (
-                <div key={idx} className="bg-white/10 backdrop-blur-md border border-white/20 rounded-xl p-5 text-white">
-                  <h4 className="font-semibold mb-1.5">{item.q}</h4>
-                  <p className="text-sm text-white/80 leading-relaxed">{item.a}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-        </div>
-        <Footer />
-      </div>
-    )
+const FAQS = [
+  {
+    q: 'Are creator metrics in InfluenceHub real or sample data?',
+    a: 'Every creator card explicitly labels its provenance. Sample profiles in the demo workspace are tagged Demo Dataset, while connected social OAuth accounts ingest authorized live metrics without fabricating statistics.'
+  },
+  {
+    q: 'How does the AI Campaign Copilot interact with my workspace?',
+    a: 'The Copilot queries your live MongoDB Atlas collections (campaigns, creators, budgets) and displays the exact tool executed. Before creating or mutating records, it asks for explicit user confirmation.'
+  },
+  {
+    q: 'Are Razorpay and Stripe payments live or sandboxed?',
+    a: 'Billing and payout workflows run strictly in Sandbox Mode until you configure live Razorpay or Stripe API keys in your backend environment. No real transactions are simulated.'
+  },
+  {
+    q: 'Can marketing agencies manage multiple client brands?',
+    a: 'Yes. The Agency Workspace provides multi-client retainers, brand switching, role-based access control, creator rosters, and shared executive reporting.'
   }
+]
 
-  const stats = dashboardStats ? [
-    { title: 'Active Campaigns', value: (campaigns?.length || 0).toString(), icon: <Rocket className="w-6 h-6 text-purple-600" /> },
-    { title: 'Messages Sent', value: dashboardStats.messages_sent.toString(), icon: <MessageSquare className="w-6 h-6 text-purple-600" /> },
-    { title: 'Total Reach', value: formatNumber(dashboardStats.estimated_reach), icon: <TrendingUp className="w-6 h-6 text-purple-600" /> },
-    { title: 'Response Rate', value: `${(dashboardStats.response_rate * 100).toFixed(1)}%`, icon: <BarChart3 className="w-6 h-6 text-purple-600" /> }
-  ] : [
-    { title: 'Active Campaigns', value: (campaigns?.length || 0).toString(), icon: <Rocket className="w-6 h-6 text-purple-600" /> },
-    { title: 'Total Creators', value: '0', icon: <Users className="w-6 h-6 text-purple-600" /> },
-    { title: 'Total Reach', value: '0', icon: <TrendingUp className="w-6 h-6 text-purple-600" /> },
-    { title: 'Response Rate', value: '0%', icon: <BarChart3 className="w-6 h-6 text-purple-600" /> }
-  ]
+const Home = () => {
+  const [openFaq, setOpenFaq] = useState(0)
+  const [previewTab, setPreviewTab] = useState('overview')
 
   return (
-    <div className="min-h-screen py-8 px-4 bg-slate-50">
-      <div className="container mx-auto max-w-7xl">
-        <div className="modern-card p-8 mb-8">
-          <div className="flex items-center justify-between">
-            <div><h1 className="text-3xl font-bold text-slate-900 mb-2">Dashboard</h1><p className="text-slate-600">Manage your campaigns and track performance</p></div>
-            <Link to="/setup" className="btn-primary flex items-center space-x-2"><Plus className="w-5 h-5" /><span>New Campaign</span></Link>
+    <div className="min-h-screen bg-zinc-50 text-zinc-950 overflow-x-hidden">
+      {/* Sticky Minimal SaaS Header */}
+      <header className="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-zinc-200/80">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          <Link to="/" className="flex items-center space-x-2.5 shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-zinc-950 text-white flex items-center justify-center font-bold text-xs">
+              IH
+            </div>
+            <span className="font-semibold text-base sm:text-lg tracking-tight text-zinc-950">
+              InfluenceHub
+            </span>
+          </Link>
+
+          <nav className="hidden lg:flex items-center space-x-6 text-sm font-medium text-zinc-600">
+            <a href="#platform-overview" className="hover:text-zinc-950 transition-colors">Platform</a>
+            <a href="#discovery" className="hover:text-zinc-950 transition-colors">Discovery</a>
+            <a href="#intelligence" className="hover:text-zinc-950 transition-colors">Intelligence</a>
+            <a href="#agency" className="hover:text-zinc-950 transition-colors">Agencies</a>
+            <a href="#pricing" className="hover:text-zinc-950 transition-colors">Pricing</a>
+            <a href="#faq" className="hover:text-zinc-950 transition-colors">FAQ</a>
+          </nav>
+
+          <div className="flex items-center space-x-2 sm:space-x-3 shrink-0">
+            <Link
+              to="/login"
+              className="text-zinc-700 hover:text-zinc-950 text-xs sm:text-sm font-medium px-3 py-2 rounded-lg hover:bg-zinc-100 transition-colors whitespace-nowrap"
+            >
+              Sign in
+            </Link>
+            <Link
+              to="/register"
+              className="bg-zinc-950 hover:bg-zinc-800 text-white text-xs sm:text-sm font-medium px-3.5 sm:px-4 py-2 rounded-xl shadow-sm transition-colors whitespace-nowrap"
+            >
+              Start Free
+            </Link>
           </div>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          {stats.map((stat, index) => (
-            <motion.div 
-              key={index}
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: index * 0.1, duration: 0.5 }}
-              whileHover={{ scale: 1.05 }}
-              className="modern-card p-6 hover-lift stats-card"
-            >
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-slate-600 text-sm">{stat.title}</p>
-                  <motion.p 
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ delay: 0.5 + index * 0.1 }}
-                    className="text-2xl font-bold text-slate-900"
-                  >
-                    {loading && index > 0 ? <div className="animate-pulse bg-slate-200 h-8 w-16 rounded"></div> : stat.value}
-                  </motion.p>
-                </div>
-                <motion.div
-                  whileHover={{ rotate: 360 }}
-                  transition={{ duration: 0.5 }}
-                >
-                  {stat.icon}
-                </motion.div>
+      </header>
+
+      {/* 1. Hero Section */}
+      <section className="saas-grid-bg border-b border-zinc-200/80">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-16 pb-20 sm:pt-24 sm:pb-24">
+          <div className="max-w-3xl mx-auto text-center">
+            <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-white border border-zinc-200 text-xs font-medium text-zinc-700 shadow-sm mb-6">
+              <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+              <span>AI-Powered Creator Intelligence &amp; Marketing Platform</span>
+            </div>
+
+            <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight text-zinc-950 leading-[1.08] mb-6">
+              Creator Marketing, Powered by Intelligence.
+            </h1>
+
+            <p className="text-base sm:text-lg md:text-xl text-zinc-600 leading-relaxed mb-8 max-w-2xl mx-auto">
+              Discover the right creators, build smarter campaigns and measure real business impact with AI.
+            </p>
+
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-14">
+              <Link
+                to="/register"
+                className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 bg-zinc-950 hover:bg-zinc-800 text-white font-medium px-6 py-3 rounded-xl shadow-sm transition-all text-sm"
+              >
+                <span>Start Free</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              <a
+                href="#platform-overview"
+                className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 bg-white hover:bg-zinc-50 text-zinc-900 font-medium px-6 py-3 rounded-xl border border-zinc-200 shadow-sm transition-all text-sm"
+              >
+                <span>Explore Platform</span>
+              </a>
+            </div>
+          </div>
+
+          {/* Interactive SaaS Dashboard Preview */}
+          <div className="max-w-5xl mx-auto bg-white rounded-2xl border border-zinc-200 shadow-xl overflow-hidden">
+            <div className="px-4 py-3 bg-zinc-50 border-b border-zinc-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="flex items-center space-x-1.5 min-w-0">
+                <span className="w-2.5 h-2.5 rounded-full bg-zinc-300 shrink-0" />
+                <span className="w-2.5 h-2.5 rounded-full bg-zinc-300 shrink-0" />
+                <span className="w-2.5 h-2.5 rounded-full bg-zinc-300 shrink-0" />
+                <span className="ml-2 text-xs font-medium text-zinc-500 truncate">InfluenceHub Workspace Preview</span>
               </div>
-            </motion.div>
+              <div className="flex space-x-1 bg-zinc-200/60 p-0.5 rounded-lg text-xs self-start sm:self-auto shrink-0">
+                {['overview', 'discovery', 'copilot'].map((tab) => (
+                  <button
+                    key={tab}
+                    onClick={() => setPreviewTab(tab)}
+                    className={`px-2.5 py-1 rounded-md font-medium capitalize transition-colors whitespace-nowrap ${
+                      previewTab === tab ? 'bg-white text-zinc-950 shadow-sm' : 'text-zinc-600'
+                    }`}
+                  >
+                    {tab}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="p-5 sm:p-7">
+              {previewTab === 'overview' && (
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-center">
+                  <div className="space-y-4">
+                    <div className="p-4 rounded-xl bg-zinc-50 border border-zinc-200/80">
+                      <p className="text-xs text-zinc-500">Sample Campaign Reach</p>
+                      <p className="text-2xl font-bold text-zinc-950 tabular-nums mt-0.5">1.34M</p>
+                      <span className="text-[11px] text-emerald-700 font-medium">Demo Dataset Benchmark</span>
+                    </div>
+                    <div className="p-4 rounded-xl bg-zinc-50 border border-zinc-200/80">
+                      <p className="text-xs text-zinc-500">Pipeline Stages</p>
+                      <p className="text-sm font-semibold text-zinc-900 mt-1">
+                        Draft → Shortlist → Contract → Approval → ROI
+                      </p>
+                    </div>
+                  </div>
+                  <div className="lg:col-span-2 h-52 bg-zinc-50/70 rounded-xl border border-zinc-200/80 p-4">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-xs font-semibold text-zinc-700">Campaign Reach Velocity (Sample)</span>
+                      <span className="text-[11px] text-indigo-600 font-medium">Live Recharts Visualization</span>
+                    </div>
+                    <ResponsiveContainer width="100%" height={150}>
+                      <AreaChart data={PREVIEW_SERIES}>
+                        <XAxis dataKey="day" stroke="#a1a1aa" fontSize={11} />
+                        <Tooltip />
+                        <Area type="monotone" dataKey="reach" stroke="#4f46e5" fill="#4f46e5" fillOpacity={0.12} strokeWidth={2} />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+              )}
+
+              {previewTab === 'discovery' && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  {[
+                    { name: 'Kabir Dev', loc: 'Hyderabad, India', eng: '7.4%', cost: '₹2,800', auth: '96%' },
+                    { name: 'Aarav Tech', loc: 'Bangalore, India', eng: '6.4%', cost: '₹4,200', auth: '94%' },
+                    { name: 'Ananya Glow', loc: 'Delhi, India', eng: '6.1%', cost: '₹4,800', auth: '95%' }
+                  ].map((c, idx) => (
+                    <div key={idx} className="p-4 rounded-xl border border-zinc-200 bg-zinc-50/60">
+                      <div className="flex justify-between items-start mb-2">
+                        <div>
+                          <p className="font-semibold text-sm text-zinc-950">{c.name}</p>
+                          <p className="text-xs text-zinc-500">{c.loc}</p>
+                        </div>
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-medium border border-indigo-200">
+                          Demo
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 text-xs pt-2 border-t border-zinc-200/80">
+                        <div><span className="text-zinc-500 block">Eng</span><strong>{c.eng}</strong></div>
+                        <div><span className="text-zinc-500 block">Auth</span><strong className="text-emerald-700">{c.auth}</strong></div>
+                        <div><span className="text-zinc-500 block">Est.</span><strong>{c.cost}</strong></div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {previewTab === 'copilot' && (
+                <div className="p-4 rounded-xl bg-zinc-50 border border-zinc-200 space-y-3 text-sm">
+                  <div className="bg-zinc-950 text-white px-4 py-2.5 rounded-xl inline-block text-xs">
+                    “Find Indian technology influencers under ₹5,000”
+                  </div>
+                  <div className="bg-white border border-zinc-200 p-4 rounded-xl text-xs text-zinc-700 space-y-1">
+                    <p className="font-semibold text-zinc-950">Tool executed: <code>influencers.find</code> (MongoDB Atlas)</p>
+                    <p>• Kabir Dev (@KabirCodesTech) — 7.4% eng — est. ₹2,800</p>
+                    <p>• Aarav Tech (@AaravTechIndia) — 6.4% eng — est. ₹4,200</p>
+                    <p>• Rohan Byte (@RohanByte) — 5.9% eng — est. ₹3,500</p>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. Built For / Ecosystem Stack */}
+      <section className="py-10 bg-white border-b border-zinc-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 text-center">
+          <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-5">
+            Built with Production Infrastructure &amp; Open Standards
+          </p>
+          <div className="flex flex-wrap justify-center items-center gap-6 sm:gap-12 text-sm font-semibold text-zinc-500">
+            <span>FastAPI</span>
+            <span>MongoDB Atlas</span>
+            <span>JWT RBAC</span>
+            <span>WebSockets</span>
+            <span>Razorpay / Stripe Sandbox</span>
+            <span>React + Vite</span>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Platform Overview + 4-8 Core Modules */}
+      <section id="platform-overview" className="py-20 max-w-7xl mx-auto px-4 sm:px-6">
+        <div className="max-w-2xl mb-14">
+          <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600 mb-2">Platform Overview</p>
+          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-zinc-950 mb-4">
+            One operating system for the entire creator lifecycle.
+          </h2>
+          <p className="text-zinc-600 text-base">
+            Replace disconnected spreadsheets, manual DMs, and opaque agency markups with an integrated workspace for Brands, Creators, and Agencies.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {[
+            {
+              id: 'discovery',
+              icon: Search,
+              title: 'AI Influencer Discovery',
+              desc: 'Filter creators by country, city, language, engagement rate, content type, and INR/USD budget with transparent AI match explanations.'
+            },
+            {
+              id: 'intelligence',
+              icon: ShieldCheck,
+              title: 'Creator Intelligence & Fraud Defense',
+              desc: 'Deterministic engagement-to-follower checks and evidence-backed risk scoring — never fabricating unverified fake-follower claims.'
+            },
+            {
+              id: 'campaigns',
+              icon: Megaphone,
+              title: '11-Stage Campaign Studio',
+              desc: 'Track campaigns from Draft and Shortlisting through Contracting, Content Submissions, Brand Approvals, and ROI Tracking.'
+            },
+            {
+              id: 'analytics',
+              icon: BarChart3,
+              title: 'AI-Powered Analytics & Reports',
+              desc: 'Monitor campaign spending, reach, engagement, estimated CPA/ROI, and export structured CSV/PDF stakeholder reports.'
+            },
+            {
+              id: 'agency',
+              icon: Building2,
+              title: 'Multi-Client Agency Workspace',
+              desc: 'Manage multiple brand retainers, client creator rosters, team permissions, and GST invoicing from one command center.'
+            },
+            {
+              id: 'billing',
+              icon: CreditCard,
+              title: 'Contracts & Sandbox Billing',
+              desc: 'AI-assisted agreement drafting, dual-party digital signatures, GST invoices, and Razorpay/Stripe sandbox checkout workflows.'
+            }
+          ].map((item) => {
+            const Icon = item.icon
+            return (
+              <div key={item.id} id={item.id} className="bg-white rounded-2xl border border-zinc-200 p-6 shadow-sm">
+                <div className="w-10 h-10 rounded-xl bg-zinc-100 text-zinc-900 flex items-center justify-center mb-4">
+                  <Icon className="w-5 h-5" />
+                </div>
+                <h3 className="text-lg font-semibold text-zinc-950 mb-2">{item.title}</h3>
+                <p className="text-sm text-zinc-600 leading-relaxed">{item.desc}</p>
+              </div>
+            )
+          })}
+        </div>
+      </section>
+
+      {/* 9. Product Architecture & Role Experiences */}
+      <section className="py-16 bg-white border-y border-zinc-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+          <div className="text-center max-w-2xl mx-auto mb-12">
+            <h2 className="text-3xl font-bold tracking-tight text-zinc-950 mb-3">
+              Four Role-Tailored Portals
+            </h2>
+            <p className="text-sm sm:text-base text-zinc-600">
+              Every stakeholder logs into a dedicated workspace backed by JWT role-based permissions.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {[
+              { role: 'Brand Portal', path: '/login', desc: 'Campaign Studio, AI Discovery, Content Approvals & ROI Analytics.' },
+              { role: 'Creator Portal', path: '/creator-login', desc: 'Media Kits, Brand Briefs, Deliverables, Contracts & Earnings.' },
+              { role: 'Agency Console', path: '/login', desc: 'Multi-brand Retainers, Shared Reports & Client Rosters.' },
+              { role: 'Super Admin', path: '/login', desc: 'Account Moderation, System Health & Security Audit Trail.' }
+            ].map((p, idx) => (
+              <Link
+                key={idx}
+                to={p.path}
+                className="p-5 rounded-2xl border border-zinc-200 bg-zinc-50 hover:bg-white hover:border-zinc-300 transition-all block"
+              >
+                <div className="flex items-center justify-between mb-2">
+                  <span className="font-semibold text-zinc-950 text-sm">{p.role}</span>
+                  <ArrowRight className="w-4 h-4 text-zinc-400" />
+                </div>
+                <p className="text-xs text-zinc-600 leading-relaxed">{p.desc}</p>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 10. Pricing */}
+      <section id="pricing" className="py-20 max-w-7xl mx-auto px-4 sm:px-6">
+        <div className="text-center max-w-2xl mx-auto mb-12">
+          <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600 mb-2">Pricing</p>
+          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-zinc-950 mb-3">
+            Transparent plans for growing teams.
+          </h2>
+          <p className="text-sm sm:text-base text-zinc-600">
+            No opaque annual lock-ins. Start free and upgrade when your creator volume scales.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
+          {[
+            {
+              tier: 'Starter',
+              price: '₹0',
+              period: '/month',
+              desc: 'For founders & solo creators getting started.',
+              features: ['Up to 3 active campaigns', 'AI Discovery & Fraud Checks', 'Creator Marketplace access', 'Sandbox Contracts & GST Invoices']
+            },
+            {
+              tier: 'Growth',
+              price: '₹4,999',
+              period: '/month',
+              featured: true,
+              desc: 'For scaling D2C brands & marketing teams.',
+              features: ['Unlimited 11-stage campaigns', 'DB-Connected AI Copilot', 'Content Submission & Approvals', 'CSV & PDF Executive Reports']
+            },
+            {
+              tier: 'Agency Pro',
+              price: '₹14,999',
+              period: '/month',
+              desc: 'For agencies managing multiple brand clients.',
+              features: ['Multi-Client Agency Console', 'Role-Based Access & Audit Trail', 'Real-Time WebSocket Alerts', 'Dedicated Support & API Access']
+            }
+          ].map((plan, idx) => (
+            <div
+              key={idx}
+              className={`rounded-2xl p-6 sm:p-8 flex flex-col justify-between border ${
+                plan.featured
+                  ? 'bg-zinc-950 text-white border-zinc-950 shadow-xl'
+                  : 'bg-white text-zinc-950 border-zinc-200 shadow-sm'
+              }`}
+            >
+              <div>
+                <h3 className="text-lg font-semibold mb-1">{plan.tier}</h3>
+                <p className={`text-xs mb-5 ${plan.featured ? 'text-zinc-400' : 'text-zinc-500'}`}>{plan.desc}</p>
+                <div className="mb-6">
+                  <span className="text-3xl sm:text-4xl font-bold tabular-nums">{plan.price}</span>
+                  <span className={`text-xs ml-1 ${plan.featured ? 'text-zinc-400' : 'text-zinc-500'}`}>{plan.period}</span>
+                </div>
+                <ul className="space-y-2.5 text-sm mb-8">
+                  {plan.features.map((f, i) => (
+                    <li key={i} className="flex items-start space-x-2">
+                      <Check className={`w-4 h-4 mt-0.5 shrink-0 ${plan.featured ? 'text-indigo-400' : 'text-indigo-600'}`} />
+                      <span>{f}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <Link
+                to="/register"
+                className={`text-center py-2.5 rounded-xl font-medium text-sm transition-colors ${
+                  plan.featured
+                    ? 'bg-white text-zinc-950 hover:bg-zinc-100'
+                    : 'bg-zinc-950 text-white hover:bg-zinc-800'
+                }`}
+              >
+                Start Free
+              </Link>
+            </div>
           ))}
         </div>
-        <div className="modern-card p-8 mb-8">
-          <div className="flex items-center justify-between mb-6"><h2 className="text-2xl font-bold text-slate-900">Live Influencer Feed</h2><Link to="/search" className="text-purple-600 hover:text-purple-700 font-medium">View All</Link></div>
-          {loadingInfluencers ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">{[...Array(6)].map((_, i) => <div key={i} className="animate-pulse bg-slate-200 h-32 rounded-xl"></div>)}</div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {liveInfluencers.map((influencer, index) => (
-                <div key={index} className="bg-gradient-to-r from-white to-slate-50 border border-slate-200 rounded-xl p-4 hover:shadow-lg transition-all duration-300">
-                  <div className="flex items-center space-x-3 mb-3">{influencer.platform === 'instagram' ? <Instagram className="w-5 h-5 text-pink-600" /> : <Youtube className="w-5 h-5 text-red-600" />}<span className="font-semibold text-slate-900">{influencer.name || influencer.handle || influencer.username}</span></div>
-                  <div className="space-y-2 text-sm text-slate-600"><div className="flex justify-between"><span>Followers:</span><span className="font-medium">{formatNumber(influencer.followers)}</span></div><div className="flex justify-between"><span>Engagement:</span><span className="font-medium">{influencer.engagement_rate}%</span></div><div className="flex justify-between"><span>Brand Fit:</span><span className="font-medium text-green-600">{influencer.brand_fit_score}%</span></div></div>
-                </div>
-              ))}
-            </div>
-          )}
+      </section>
+
+      {/* 11. Honest Data & Transparency Pledge (No fake testimonials) */}
+      <section className="py-12 bg-white border-y border-zinc-200">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center">
+          <div className="inline-flex items-center space-x-2 text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-3">
+            <Globe className="w-4 h-4 text-indigo-600" />
+            <span>Built on Verifiable Integrity</span>
+          </div>
+          <p className="text-base sm:text-lg text-zinc-700 leading-relaxed">
+            InfluenceHub never fabricates customer logos, testimonials, or unverified influencer statistics.
+            Try all four role workspaces live using our MongoDB-backed demo accounts.
+          </p>
         </div>
-        <div className="modern-card p-8">
-          <div className="flex items-center justify-between mb-6"><h2 className="text-2xl font-bold text-slate-900">Your Campaigns</h2></div>
-          <div className="space-y-4">
-            {campaigns && campaigns.length > 0 ? campaigns.map((campaign) => (
-              <div key={campaign.id} className="bg-gradient-to-r from-white to-slate-50 border border-slate-200 rounded-xl p-6 hover:shadow-lg transition-all duration-300">
-                <div className="flex items-center justify-between"><div className="flex items-center space-x-4"><div className="w-12 h-12 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-lg flex items-center justify-center"><Rocket className="w-6 h-6 text-white" /></div><div><h3 className="text-lg font-semibold text-slate-900">{campaign.brand_setup?.brand_name || 'Campaign'}</h3><div className="flex items-center space-x-4 text-sm text-slate-600"><span>Created {new Date(campaign.created_at).toLocaleDateString()}</span><span>•</span><span>{campaign.brand_setup?.target_audience?.split(' ').slice(0, 3).join(' ') || 'General audience'}</span></div></div></div><div className="flex items-center space-x-3"><span className="px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-700">Active</span></div></div>
-              </div>
-            )) : (
-              <div className="text-center py-12"><Rocket className="w-16 h-16 text-slate-300 mx-auto mb-4" /><h3 className="text-xl font-semibold text-slate-900 mb-2">No campaigns yet</h3><p className="text-slate-600 mb-6">Create your first campaign to get started</p><Link to="/setup" className="btn-primary">Create Campaign</Link></div>
-            )}
+      </section>
+
+      {/* 12. FAQ */}
+      <section id="faq" className="py-20 max-w-3xl mx-auto px-4 sm:px-6">
+        <div className="text-center mb-10">
+          <h2 className="text-3xl font-bold tracking-tight text-zinc-950">Frequently Asked Questions</h2>
+        </div>
+        <div className="space-y-3">
+          {FAQS.map((item, idx) => (
+            <div key={idx} className="bg-white rounded-2xl border border-zinc-200 overflow-hidden">
+              <button
+                onClick={() => setOpenFaq(openFaq === idx ? -1 : idx)}
+                className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 font-medium text-sm text-zinc-950"
+              >
+                <span>{item.q}</span>
+                {openFaq === idx ? <ChevronUp className="w-4 h-4 text-zinc-400 shrink-0" /> : <ChevronDown className="w-4 h-4 text-zinc-400 shrink-0" />}
+              </button>
+              {openFaq === idx && (
+                <div className="px-5 pb-4 text-sm text-zinc-600 leading-relaxed border-t border-zinc-100 pt-3">
+                  {item.a}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 13. Final CTA */}
+      <section className="pb-20 px-4 sm:px-6">
+        <div className="max-w-5xl mx-auto bg-zinc-950 rounded-3xl p-8 sm:p-14 text-center text-white">
+          <h2 className="text-2xl sm:text-4xl font-bold tracking-tight mb-4">
+            Ready to modernize your creator program?
+          </h2>
+          <p className="text-zinc-400 text-sm sm:text-base max-w-xl mx-auto mb-8">
+            Launch your Brand, Creator, or Agency workspace in seconds and test AI discovery, campaign workflows, and Copilot live.
+          </p>
+          <div className="flex flex-col sm:flex-row justify-center gap-3">
+            <Link to="/register" className="bg-white text-zinc-950 hover:bg-zinc-100 font-medium px-6 py-3 rounded-xl text-sm">
+              Start Free
+            </Link>
+            <Link to="/login" className="bg-zinc-800 hover:bg-zinc-700 text-white font-medium px-6 py-3 rounded-xl text-sm border border-zinc-700">
+              Try Live Demo
+            </Link>
           </div>
         </div>
-      </div>
+      </section>
+
+      {/* 14. Footer */}
+      <Footer />
     </div>
   )
 }

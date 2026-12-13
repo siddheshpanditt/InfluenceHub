@@ -16,6 +16,8 @@ jobs:
           python-version: "3.12"
       - name: Install backend dependencies
         run: pip install -r backend/requirements.txt
+      - name: Python bytecode syntax check
+        run: python -m compileall -q backend/app
       - name: Run pytest integration suite
         run: python -m pytest -v backend/tests/test_api.py
 
@@ -31,3 +33,18 @@ jobs:
         run: |
           npm ci
           npm run build
+
+  security-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ensure no .env files or MongoDB Atlas secrets are committed
+        run: |
+          if git ls-files | grep -E "(^|/)\.env$"; then
+            echo "ERROR: .env file tracked in repository!"
+            exit 1
+          fi
+          if grep -rn "mongodb+srv://" backend/ frontend/ --exclude="*.md" --exclude="*.example"; then
+            echo "ERROR: Hardcoded MongoDB SRV URI detected in source!"
+            exit 1
+          fi

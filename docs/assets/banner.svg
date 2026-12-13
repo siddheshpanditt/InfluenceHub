@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" fill="none">
+  <rect width="1280" height="360" rx="24" fill="#09090B"/>
+  <g opacity="0.14" stroke="#A1A1AA" stroke-width="1">
+    <path d="M0 72H1280M0 144H1280M0 216H1280M0 288H1280"/>
+    <path d="M160 0V360M320 0V360M480 0V360M640 0V360M800 0V360M960 0V360M1120 0V360"/>
+  </g>
+  <circle cx="1040" cy="180" r="180" fill="#4F46E5" opacity="0.18"/>
+  <rect x="88" y="96" width="64" height="64" rx="16" fill="#FFFFFF"/>
+  <path d="M106 144V112H113V144H106ZM127 144V112H134V144H127ZM113 131V125H127V131H113Z" fill="#09090B"/>
+  <circle cx="140" cy="108" r="5" fill="#4F46E5"/>
+  <text x="174" y="138" fill="#FFFFFF" font-family="Inter, Arial, sans-serif" font-size="44" font-weight="700" letter-spacing="-1">InfluenceHub</text>
+  <text x="88" y="206" fill="#E4E4E7" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="500">Creator Marketing, Powered by Intelligence.</text>
+  <text x="88" y="246" fill="#A1A1AA" font-family="Inter, Arial, sans-serif" font-size="16">AI Discovery • Creator Intelligence • 11-Stage Campaign Studio • DB-Connected Copilot • Multi-Role Portals</text>
+  <rect x="88" y="276" width="108" height="28" rx="14" fill="#18181B" stroke="#27272A"/>
+  <text x="108" y="295" fill="#A5B4FC" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="600">FastAPI</text>
+  <rect x="208" y="276" width="128" height="28" rx="14" fill="#18181B" stroke="#27272A"/>
+  <text x="225" y="295" fill="#6EE7B7" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="600">MongoDB Atlas</text>
+  <rect x="348" y="276" width="124" height="28" rx="14" fill="#18181B" stroke="#27272A"/>
+  <text x="366" y="295" fill="#F4F4F5" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="600">React + Vite</text>
+  <rect x="484" y="276" width="112" height="28" rx="14" fill="#18181B" stroke="#27272A"/>
+  <text x="502" y="295" fill="#FCD34D" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="600">JWT RBAC</text>
+</svg>

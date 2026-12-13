@@ -2,9 +2,10 @@ import React, { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from 'recharts'
-import { TrendingUp, Users, Target, Eye, Plus, RefreshCw, CheckCircle, FileCheck } from 'lucide-react'
+import { TrendingUp, Users, Target, Eye, Plus, RefreshCw, FileCheck, Columns, List } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { apiCall } from '../utils/api'
+import { useAuth } from '../contexts/AuthContext'
 
 const CAMPAIGN_STAGES = [
   'draft',
@@ -21,6 +22,8 @@ const CAMPAIGN_STAGES = [
 ]
 
 const CompanyDashboard = () => {
+  const { user } = useAuth()
+  const [viewMode, setViewMode] = useState('list')
   const [activeCampaigns, setActiveCampaigns] = useState([])
   const [fullCampaigns, setFullCampaigns] = useState([])
   const [submissions, setSubmissions] = useState([])
@@ -134,20 +137,41 @@ const CompanyDashboard = () => {
       <div className="max-w-7xl mx-auto">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
           <div>
+            <p className="text-xs font-medium text-indigo-600 mb-1">Welcome back, {user?.name || 'Team'}</p>
             <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-1">Brand Campaign Studio</h1>
             <p className="text-slate-600 text-sm sm:text-base">Manage 11-stage creator pipelines, ROI, and deliverables</p>
           </div>
-          <div className="flex items-center space-x-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex bg-zinc-200/70 p-0.5 rounded-xl">
+              <button
+                onClick={() => setViewMode('list')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium flex items-center space-x-1 ${
+                  viewMode === 'list' ? 'bg-white text-zinc-950 shadow-sm' : 'text-zinc-600'
+                }`}
+              >
+                <List className="w-3.5 h-3.5" />
+                <span>List</span>
+              </button>
+              <button
+                onClick={() => setViewMode('kanban')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium flex items-center space-x-1 ${
+                  viewMode === 'kanban' ? 'bg-white text-zinc-950 shadow-sm' : 'text-zinc-600'
+                }`}
+              >
+                <Columns className="w-3.5 h-3.5" />
+                <span>Kanban</span>
+              </button>
+            </div>
             <button
               onClick={loadDashboardData}
-              className="flex items-center space-x-2 px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 font-medium text-sm"
+              className="flex items-center space-x-2 px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 font-medium text-sm"
             >
               <RefreshCw className="w-4 h-4" />
               <span>Refresh</span>
             </button>
             <Link
               to="/setup"
-              className="flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-medium text-sm shadow-md hover:shadow-lg"
+              className="btn-primary gap-1.5"
             >
               <Plus className="w-4 h-4" />
               <span>New Campaign</span>
@@ -202,7 +226,49 @@ const CompanyDashboard = () => {
           </motion.div>
         </div>
 
-        {/* Campaigns & Comparison */}
+        {/* Campaigns & Comparison or Kanban */}
+        {viewMode === 'kanban' ? (
+          <div className="overflow-x-auto pb-4 mb-8">
+            <div className="inline-flex gap-4 min-w-full">
+              {['draft', 'published', 'shortlisted', 'contract', 'content_creation', 'approval', 'tracking', 'completed'].map((colStage) => {
+                const colCards = activeCampaigns.filter((c) => {
+                  const full = fullCampaigns.find((fc) => fc.id === c.id)
+                  const st = full?.stage || 'tracking'
+                  return st === colStage
+                })
+                return (
+                  <div key={colStage} className="w-64 shrink-0 bg-zinc-100/80 border border-zinc-200 rounded-2xl p-3">
+                    <div className="flex items-center justify-between mb-3 px-1">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-zinc-700">
+                        {colStage.replace('_', ' ')}
+                      </span>
+                      <span className="text-[11px] px-2 py-0.5 rounded-full bg-white border border-zinc-200 text-zinc-600 font-medium">
+                        {colCards.length}
+                      </span>
+                    </div>
+                    <div className="space-y-2.5">
+                      {colCards.map((c) => (
+                        <div key={c.id} className="bg-white rounded-xl border border-zinc-200 p-3 shadow-xs space-y-2">
+                          <p className="font-semibold text-sm text-zinc-950 truncate">{c.name}</p>
+                          <p className="text-xs text-zinc-500">Reach: {(c.reach / 1000).toFixed(0)}K • ROI: {c.roi}x</p>
+                          <select
+                            value={colStage}
+                            onChange={(e) => handleStageChange(e, c.id, e.target.value)}
+                            className="w-full text-xs px-2 py-1 rounded border border-zinc-300 bg-zinc-50 capitalize"
+                          >
+                            {CAMPAIGN_STAGES.map((st) => (
+                              <option key={st} value={st}>{st.replace('_', ' ')}</option>
+                            ))}
+                          </select>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           <div className="modern-card p-5 sm:p-6">
             <h2 className="text-xl font-bold text-slate-900 mb-4">Your Campaigns ({activeCampaigns.length})</h2>
@@ -315,6 +381,7 @@ const CompanyDashboard = () => {
             )}
           </div>
         </div>
+        )}
 
         {/* Content Approvals & Trends */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mt-8">
