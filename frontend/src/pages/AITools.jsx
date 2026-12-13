@@ -141,7 +141,7 @@ const AITools = () => {
       }
       
       const endpoint = endpointMap[toolId] || toolId
-      const response = await fetch(`http://localhost:8000/api/ai/${endpoint}`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api'}/ai/${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(inputs)

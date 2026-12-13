@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { Users, Eye, Heart, MessageCircle, ExternalLink, Star, MapPin, Calendar } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { apiCall } from '../utils/api'
 
 const Portfolios = () => {
   const [portfolios, setPortfolios] = useState([])
@@ -13,8 +14,7 @@ const Portfolios = () => {
 
   const fetchPortfolios = async () => {
     try {
-      const response = await fetch('http://localhost:8000/api/portfolios')
-      const data = await response.json()
+      const data = await apiCall('/portfolios')
       if (data.success) {
         setPortfolios(data.data)
       }

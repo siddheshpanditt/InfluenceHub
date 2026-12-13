@@ -10,6 +10,7 @@ import {
   Tooltip, Legend, ResponsiveContainer 
 } from 'recharts'
 import { useCampaign } from '../contexts/CampaignContext'
+import { apiCall } from '../utils/api'
 import toast from 'react-hot-toast'
 
 const Analytics = () => {
@@ -25,9 +26,7 @@ const Analytics = () => {
 
   const fetchAnalytics = async () => {
     try {
-      const response = await fetch('http://localhost:8000/api/analytics/overview')
-      const data = await response.json()
-      
+      const data = await apiCall('/analytics/overview')
       if (data.success) {
         setAnalytics(data.data)
       }

@@ -6,6 +6,7 @@ import {
   MapPin, Calendar, ExternalLink, TrendingUp, Award, Send, Sparkles 
 } from 'lucide-react'
 import toast from 'react-hot-toast'
+import { apiCall } from '../utils/api'
 
 const MessageSection = ({ influencer }) => {
   const [formData, setFormData] = useState({
@@ -27,16 +28,13 @@ const MessageSection = ({ influencer }) => {
     
     setLoading(true)
     try {
-      const response = await fetch('http://localhost:8000/api/ai/message-generator', {
+      const data = await apiCall('/ai/message-generator', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...formData,
           influencer_name: influencer.name
         })
       })
-      
-      const data = await response.json()
       if (data.success) {
         setGeneratedMessage(data.message)
         toast.success('Message generated!')
@@ -56,18 +54,17 @@ const MessageSection = ({ influencer }) => {
 
     setSending(true)
     try {
-      const response = await fetch('http://localhost:8000/api/messages/send-email', {
+      const data = await apiCall('/messages/send-email', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           email: email,
           subject: `Partnership Opportunity from ${formData.brand_name}`,
           message: generatedMessage,
-          brand_name: formData.brand_name
+          brand_name: formData.brand_name,
+          influencer_name: influencer.name,
+          influencer_id: influencer.id
         })
       })
-      
-      const data = await response.json()
       if (data.success) {
         toast.success('Message sent successfully!')
         setEmail('')
@@ -187,8 +184,7 @@ const PortfolioDetail = () => {
 
   const fetchPortfolio = async () => {
     try {
-      const response = await fetch(`http://localhost:8000/api/portfolio/${id}`)
-      const data = await response.json()
+      const data = await apiCall(`/portfolio/${id}`)
       if (data.success) {
         setPortfolio(data.data)
       }

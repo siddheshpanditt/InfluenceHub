@@ -6,6 +6,7 @@ import {
   CheckCircle, BarChart3, MessageSquare, Send
 } from 'lucide-react'
 import toast from 'react-hot-toast'
+import { API_BASE_URL, authHeaders } from '../utils/api'
 
 const InfluencerSearch = () => {
   const [searchTerm, setSearchTerm] = useState('')
@@ -37,7 +38,9 @@ const InfluencerSearch = () => {
       if (filters.maxFollowers) params.append('max_followers', filters.maxFollowers)
       if (filters.minEngagement) params.append('min_engagement', filters.minEngagement)
 
-      const response = await fetch(`http://localhost:8000/api/influencers?${params}`)
+      const response = await fetch(`${API_BASE_URL}/influencers?${params}`, {
+        headers: authHeaders()
+      })
       const data = await response.json()
       
       if (data.success) {
@@ -69,9 +72,9 @@ const InfluencerSearch = () => {
 
   const sendEmail = async (emailData) => {
     try {
-      const response = await fetch('http://localhost:8000/api/messages/send-email', {
+      const response = await fetch(`${API_BASE_URL}/messages/send-email`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders(),
         body: JSON.stringify(emailData)
       })
       

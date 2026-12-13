@@ -104,7 +104,7 @@ ${formData.brandName} Partnership Team`,
       toast.loading('Sending message...', { id: 'send-message' })
       
       // Simulate API call to send message
-      const response = await fetch('http://localhost:8000/api/campaigns/demo-campaign/generate-messages', {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api'}/campaigns/demo-campaign/generate-messages`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

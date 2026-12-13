@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { motion } from 'framer-motion'
 import { Shield, AlertTriangle, CheckCircle, X, Search, Users, Eye, TrendingDown } from 'lucide-react'
+import { API_BASE_URL } from '../../utils/api'
 
 const FraudDetector = ({ onClose }) => {
   const [username, setUsername] = useState('')
@@ -15,7 +16,7 @@ const FraudDetector = ({ onClose }) => {
     
     try {
       // Call LIVE fraud detection API
-      const response = await fetch('http://localhost:8000/api/ai/fraud-detect', {
+      const response = await fetch(`${API_BASE_URL}/ai/fraud-detect`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
