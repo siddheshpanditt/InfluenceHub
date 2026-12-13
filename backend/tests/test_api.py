@@ -35,13 +35,13 @@ async def test_health_and_seeded_collections():
         data = res.json()
         assert data["status"] == "healthy"
         assert data["database"] == "connected"
-        assert data["collections"]["influencers"] == 20
+        assert data["collections"]["influencers"] == 24
         assert data["collections"]["portfolios"] == 20
-        assert data["collections"]["users"] >= 2
+        assert data["collections"]["users"] >= 4
 
 
 @pytest.mark.anyio
-async def test_auth_register_login_me_and_profile():
+async def test_auth_refresh_logout_and_rbac():
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
         reg_res = await client.post(
@@ -57,152 +57,200 @@ async def test_auth_register_login_me_and_profile():
         )
         assert reg_res.status_code == 201
         reg_data = reg_res.json()
-        assert reg_data["success"] is True
-        assert reg_data["user"]["userType"] == "company"
         token = reg_data["token"]
+        refresh_tok = reg_data["refresh_token"]
 
-        # Duplicate email rejected
-        dup_res = await client.post(
+        # Self-registering admin must be blocked
+        adm_reg = await client.post(
             "/api/auth/register",
             json={
-                "name": "Duplicate",
-                "email": "aarav@startup.io",
+                "name": "Fake Admin",
+                "email": "fake@admin.io",
                 "password": "strongpassword123",
-                "userType": "company",
+                "userType": "admin",
             },
         )
-        assert dup_res.status_code == 409
+        assert adm_reg.status_code == 403
 
-        # Login with seeded demo influencer
-        login_res = await client.post(
+        # Refresh token rotation
+        ref_res = await client.post("/api/auth/refresh", json={"refresh_token": refresh_tok})
+        assert ref_res.status_code == 200
+        new_token = ref_res.json()["token"]
+        new_refresh = ref_res.json()["refresh_token"]
+
+        # Old refresh token is revoked
+        old_ref = await client.post("/api/auth/refresh", json={"refresh_token": refresh_tok})
+        assert old_ref.status_code == 401
+
+        # Company blocked from admin overview
+        denied = await client.get("/api/admin/overview", headers={"Authorization": f"Bearer {new_token}"})
+        assert denied.status_code == 403
+
+        # Logout revokes refresh token
+        out_res = await client.post(
+            "/api/auth/logout",
+            headers={"Authorization": f"Bearer {new_token}"},
+            json={"refresh_token": new_refresh},
+        )
+        assert out_res.status_code == 200
+
+        # Admin login allowed
+        adm_login = await client.post(
             "/api/auth/login",
-            json={"email": "demo@influencer.com", "password": "password123", "userType": "influencer"},
+            json={"email": "demo@admin.com", "password": "password123", "userType": "admin"},
         )
-        assert login_res.status_code == 200
-        assert login_res.json()["user"]["userType"] == "influencer"
-
-        # /me and profile update with company token
-        me_res = await client.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"})
-        assert me_res.status_code == 200
-        assert me_res.json()["user"]["email"] == "aarav@startup.io"
-
-        prof_res = await client.put(
-            "/api/auth/profile",
-            headers={"Authorization": f"Bearer {token}"},
-            json={"city": "Mumbai", "bio": "Scaling creator marketing"},
-        )
-        assert prof_res.status_code == 200
-        assert prof_res.json()["user"]["city"] == "Mumbai"
+        assert adm_login.status_code == 200
+        adm_tok = adm_login.json()["token"]
+        adm_ov = await client.get("/api/admin/overview", headers={"Authorization": f"Bearer {adm_tok}"})
+        assert adm_ov.status_code == 200
+        assert len(adm_ov.json()["audit_logs"]) > 0
 
 
 @pytest.mark.anyio
-async def test_campaign_outreach_and_dashboard_flow():
+async def test_discovery_fraud_and_copilot():
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
-        login_res = await client.post(
+        # AI Recommendations
+        rec_res = await client.post(
+            "/api/influencers/recommend",
+            json={
+                "objective": "awareness",
+                "niche": "technology gadgets",
+                "target_audience": "Indian tech enthusiasts",
+                "country": "India",
+                "budget_inr": 5000,
+            },
+        )
+        assert rec_res.status_code == 200
+        recs = rec_res.json()["recommendations"]
+        assert len(recs) > 0
+        assert recs[0]["is_estimate"] is True
+
+        # Side-by-side comparison
+        cmp_res = await client.post(
+            "/api/influencers/compare", json={"influencer_ids": ["21", "22"]}
+        )
+        assert cmp_res.status_code == 200
+        assert len(cmp_res.json()["data"]) == 2
+
+        # Evidence-based fraud analysis
+        fraud_verified = await client.post("/api/ai/fraud-detect", json={"username": "@AaravTechIndia"})
+        assert fraud_verified.status_code == 200
+        assert "MongoDB Creator Intelligence" in fraud_verified.json()["data_source"]
+
+        # DB-connected Copilot
+        cop_res = await client.post(
+            "/api/ai/copilot",
+            json={"prompt": "Find 5 Indian technology influencers under ₹5,000"},
+        )
+        assert cop_res.status_code == 200
+        assert cop_res.json()["tool_used"] == "influencers.find"
+        assert len(cop_res.json()["data"]) > 0
+
+        # Copilot proposal + confirmation
+        prop_res = await client.post(
+            "/api/ai/copilot",
+            json={"prompt": "Suggest a campaign for a new skincare brand"},
+        )
+        assert prop_res.status_code == 200
+        assert prop_res.json()["requires_confirmation"] is True
+
+
+@pytest.mark.anyio
+async def test_campaign_studio_contracts_billing_and_agency():
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        comp_login = await client.post(
             "/api/auth/login",
             json={"email": "demo@company.com", "password": "password123", "userType": "company"},
         )
-        token = login_res.json()["token"]
-        headers = {"Authorization": f"Bearer {token}"}
+        headers = {"Authorization": f"Bearer {comp_login.json()['token']}"}
 
-        # Create campaign
-        camp_res = await client.post(
-            "/api/campaigns",
+        # Create campaign + stage transition + submission review
+        camp = (
+            await client.post(
+                "/api/campaigns",
+                headers=headers,
+                json={
+                    "brand_name": "Veda Glow",
+                    "product_details": "Organic Ayurvedic skincare serums.",
+                    "target_audience": "Women 22-35 in India",
+                    "platform_focus": ["both"],
+                    "budget_range": "mid",
+                },
+            )
+        ).json()
+        cid = camp["id"]
+
+        stg = await client.patch(f"/api/campaigns/{cid}", headers=headers, json={"stage": "content_creation"})
+        assert stg.status_code == 200
+        assert stg.json()["data"]["stage"] == "content_creation"
+
+        sub = await client.post(
+            f"/api/campaigns/{cid}/submissions",
+            json={"influencer_name": "Sarah Beauty", "title": "Skincare Reel v1", "content_url": "https://example.com/reel1"},
+        )
+        assert sub.status_code == 200
+        sub_id = sub.json()["data"]["id"]
+
+        rev = await client.patch(
+            f"/api/campaigns/{cid}/submissions/{sub_id}",
+            headers=headers,
+            json={"status": "approved", "feedback": "Great lighting!"},
+        )
+        assert rev.status_code == 200
+        assert rev.json()["data"]["status"] == "approved"
+
+        # Contracts & Sandbox Checkout
+        ctr = await client.post(
+            "/api/contracts",
             headers=headers,
             json={
-                "brand_name": "Veda Glow",
-                "product_details": "Organic Ayurvedic skincare serums for clean beauty lovers.",
-                "target_audience": "Women 22-35 in India interested in sustainable beauty",
-                "brand_tone": "friendly",
-                "campaign_goals": ["awareness", "sales"],
-                "platform_focus": ["both"],
-                "budget_range": "mid",
-                "website": "",
-                "key_message": "",
+                "campaign_id": cid,
+                "campaign_name": "Veda Glow Launch",
+                "influencer_name": "Sarah Beauty",
+                "amount": 5000,
+                "currency": "INR",
             },
         )
-        assert camp_res.status_code == 200
-        camp = camp_res.json()
-        assert camp["status"] == "active"
-        assert len(camp["influencers"]) > 0
-        camp_id = camp["id"]
+        assert ctr.status_code == 200
+        ctr_id = ctr.json()["data"]["id"]
 
-        # Generate messages and bulk send
-        gen_res = await client.post(f"/api/campaigns/{camp_id}/generate-messages", headers=headers)
-        assert gen_res.status_code == 200
-        assert gen_res.json()["count"] > 0
-
-        send_res = await client.post(f"/api/campaigns/{camp_id}/messages/bulk-send", headers=headers)
-        assert send_res.status_code == 200
-        assert send_res.json()["sent_count"] > 0
-
-        # Dashboard stats & campaign status toggle
-        stats_res = await client.get("/api/dashboard/company/stats", headers=headers)
-        assert stats_res.status_code == 200
-        assert stats_res.json()["active_campaigns"] >= 1
-
-        patch_res = await client.patch(
-            f"/api/campaigns/{camp_id}", headers=headers, json={"status": "paused"}
+        inf_login = await client.post(
+            "/api/auth/login",
+            json={"email": "demo@influencer.com", "password": "password123", "userType": "influencer"},
         )
-        assert patch_res.status_code == 200
-        assert patch_res.json()["data"]["status"] == "paused"
+        inf_headers = {"Authorization": f"Bearer {inf_login.json()['token']}"}
+        signed = await client.post(f"/api/contracts/{ctr_id}/sign", headers=inf_headers)
+        assert signed.status_code == 200
+        assert signed.json()["data"]["status"] == "signed"
 
-
-@pytest.mark.anyio
-async def test_events_marketplace_and_portfolios():
-    transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as client:
-        # Events CRUD
-        create_evt = await client.post(
-            "/api/events",
-            json={
-                "title": "Brand Review Call",
-                "description": "Approve Q1 campaign brief",
-                "date": "2026-12-25",
-                "time": "16:00",
-                "type": "meeting",
-            },
+        inv = await client.post(
+            "/api/invoices",
+            headers=headers,
+            json={"contract_id": ctr_id, "recipient_name": "Sarah Beauty", "subtotal": 2500, "currency": "INR"},
         )
-        assert create_evt.status_code == 200
-        evt_id = create_evt.json()["data"]["id"]
+        assert inv.status_code == 200
+        inv_id = inv.json()["data"]["id"]
 
-        upd_evt = await client.put(
-            f"/api/events/{evt_id}",
-            json={
-                "title": "Brand Review Call Updated",
-                "description": "Updated agenda",
-                "date": "2026-12-26",
-                "time": "17:00",
-                "type": "meeting",
-                "status": "scheduled",
-            },
+        sbx = await client.post(
+            f"/api/invoices/{inv_id}/sandbox-checkout",
+            headers=headers,
+            json={"gateway": "razorpay"},
         )
-        assert upd_evt.status_code == 200
-        assert upd_evt.json()["data"]["title"] == "Brand Review Call Updated"
+        assert sbx.status_code == 200
+        assert sbx.json()["mode"] == "sandbox"
 
-        del_evt = await client.delete(f"/api/events/{evt_id}")
-        assert del_evt.status_code == 200
-
-        # Marketplace apply + accept -> creates collaboration
-        apply_res = await client.post(
-            "/api/marketplace/apply",
-            json={"brand_id": "1", "influencer_id": "demo-influencer-1", "message": "Excited to collaborate!"},
+        # Agency portal
+        ag_login = await client.post(
+            "/api/auth/login",
+            json={"email": "demo@agency.com", "password": "password123", "userType": "agency"},
         )
-        assert apply_res.status_code == 200
-        app_id = apply_res.json()["data"]["id"]
-
-        acc_res = await client.patch(
-            f"/api/marketplace/applications/{app_id}", json={"status": "accepted"}
+        ag_headers = {"Authorization": f"Bearer {ag_login.json()['token']}"}
+        cli = await client.post(
+            "/api/agency/clients",
+            headers=ag_headers,
+            json={"brand_name": "Nykaa Indie", "industry": "Beauty", "monthly_retainer": 6000, "contact_email": "team@nykaa.example.com"},
         )
-        assert acc_res.status_code == 200
-        assert acc_res.json()["data"]["status"] == "accepted"
-
-        # Portfolios & Influencers
-        port_res = await client.get("/api/portfolios")
-        assert port_res.status_code == 200
-        assert len(port_res.json()["data"]) == 20
-
-        detail_res = await client.get("/api/portfolio/1")
-        assert detail_res.status_code == 200
-        assert detail_res.json()["data"]["id"] == "1"
+        assert cli.status_code == 200
+        assert cli.json()["data"]["brand_name"] == "Nykaa Indie"

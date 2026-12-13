@@ -1,12 +1,27 @@
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from .config import settings
 from .database import close_mongo_connection, connect_to_mongo, db_manager
-from .routers import ai, auth, campaigns, dashboard, events, influencers, marketplace, messages
+from .middleware import RateLimitMiddleware
+from .realtime import ws_manager
+from .routers import (
+    agency_admin,
+    ai,
+    auth,
+    campaigns,
+    contracts_billing,
+    dashboard,
+    events,
+    influencers,
+    marketplace,
+    messages,
+    notifications,
+)
 
 
 @asynccontextmanager
@@ -25,6 +40,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+app.add_middleware(RateLimitMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.BACKEND_CORS_ORIGINS,
@@ -34,6 +50,15 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+@app.exception_handler(Exception)
+async def global_exception_handler(_request: Request, exc: Exception):
+    return JSONResponse(
+        status_code=500,
+        content={"success": False, "detail": f"Internal server error: {str(exc) if settings.DEBUG else 'unexpected error'}"},
+    )
+
+
 app.include_router(auth.router)
 app.include_router(campaigns.router)
 app.include_router(influencers.router)
@@ -42,12 +67,25 @@ app.include_router(events.router)
 app.include_router(marketplace.router)
 app.include_router(dashboard.router)
 app.include_router(ai.router)
+app.include_router(contracts_billing.router)
+app.include_router(agency_admin.router)
+app.include_router(notifications.router)
+
+
+@app.websocket("/ws/notifications/{user_id}")
+async def notifications_ws(websocket: WebSocket, user_id: str):
+    await ws_manager.connect(user_id, websocket)
+    try:
+        while True:
+            await websocket.receive_text()
+    except WebSocketDisconnect:
+        ws_manager.disconnect(user_id, websocket)
 
 
 @app.get("/")
 async def root():
     return {
-        "message": "🎯 InfluenceHub - AI Influencer Platform API",
+        "message": "🎯 InfluenceHub - AI-First Influencer Marketing SaaS API",
         "version": settings.PROJECT_VERSION,
         "status": "running",
         "database": "connected" if db_manager.is_connected else "disconnected",
@@ -57,7 +95,11 @@ async def root():
             "auth": "/api/auth",
             "campaigns": "/api/campaigns",
             "influencers": "/api/influencers",
-            "marketplace": "/api/marketplace",
+            "copilot": "/api/ai/copilot",
+            "contracts": "/api/contracts",
+            "invoices": "/api/invoices",
+            "agency": "/api/agency/clients",
+            "admin": "/api/admin/overview",
         },
     }
 
@@ -75,6 +117,8 @@ async def health_check():
                 "campaigns": await db_manager.db["campaigns"].count_documents({}),
                 "messages": await db_manager.db["messages"].count_documents({}),
                 "events": await db_manager.db["events"].count_documents({}),
+                "contracts": await db_manager.db["contracts"].count_documents({}),
+                "invoices": await db_manager.db["invoices"].count_documents({}),
             }
         except Exception as exc:
             db_status = f"error: {exc}"

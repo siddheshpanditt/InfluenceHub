@@ -7,6 +7,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { apiCall, formatNumber } from '../utils/api'
 import FeatureShowcase from '../components/UI/FeatureShowcase'
 import DemoSection from '../components/UI/DemoSection'
+import Footer from '../components/Layout/Footer'
 
 const Home = () => {
   const { isAuthenticated } = useAuth()
@@ -217,7 +218,142 @@ const Home = () => {
           
           <FeatureShowcase />
           <DemoSection />
+
+          {/* Use Cases Section */}
+          <section className="mt-20">
+            <div className="text-center mb-10">
+              <h2 className="text-3xl sm:text-4xl font-bold text-white mb-3">Built for Every Growth Team</h2>
+              <p className="text-white/80 text-base sm:text-lg max-w-2xl mx-auto">
+                Dedicated workspaces for D2C brands, creator talent, and full-service agencies.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {[
+                {
+                  title: 'D2C Brands & Startups',
+                  points: ['AI campaign-fit creator discovery', '11-stage campaign workflow & approvals', 'ROI, CPE & CPA budget intelligence']
+                },
+                {
+                  title: 'Creators & Influencers',
+                  points: ['Professional media kits & portfolios', 'Brand briefs, contracts & milestone tracking', 'Multi-platform audience analytics']
+                },
+                {
+                  title: 'Marketing Agencies',
+                  points: ['Multi-brand client retainer workspace', 'Creator shortlists & bulk outreach', 'White-label reporting & GST invoicing']
+                }
+              ].map((uc, idx) => (
+                <div key={idx} className="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-6 text-white">
+                  <h3 className="text-xl font-bold mb-3">{uc.title}</h3>
+                  <ul className="space-y-2 text-sm text-white/85">
+                    {uc.points.map((pt, i) => (
+                      <li key={i}>✓ {pt}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Transparent Pricing */}
+          <section className="mt-20">
+            <div className="text-center mb-10">
+              <h2 className="text-3xl sm:text-4xl font-bold text-white mb-3">Transparent SaaS Pricing</h2>
+              <p className="text-white/80 text-base sm:text-lg">Start free. Scale when your creator program grows.</p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {[
+                {
+                  tier: 'Starter',
+                  price: '₹0',
+                  period: '/month',
+                  desc: 'For early-stage founders & solo creators',
+                  features: ['Up to 3 active campaigns', 'AI Discovery & Fraud Checks', 'Creator Marketplace access', 'Sandbox Contract Templates']
+                },
+                {
+                  tier: 'Growth',
+                  price: '₹4,999',
+                  period: '/month',
+                  highlight: true,
+                  desc: 'For scaling D2C brands & marketing teams',
+                  features: ['Unlimited campaigns & 11-stage studio', 'AI Campaign Copilot with DB actions', 'Content approval workflows', 'CSV/PDF analytics & GST invoices']
+                },
+                {
+                  tier: 'Agency Pro',
+                  price: '₹14,999',
+                  period: '/month',
+                  desc: 'For agencies managing multiple brands',
+                  features: ['Multi-brand Client Command Center', 'Role-based team permissions', 'Priority API & WebSocket alerts', 'Dedicated audit trail & SLA']
+                }
+              ].map((plan, idx) => (
+                <div
+                  key={idx}
+                  className={`rounded-2xl p-6 sm:p-8 flex flex-col justify-between ${
+                    plan.highlight
+                      ? 'bg-white text-slate-900 shadow-2xl ring-2 ring-purple-300'
+                      : 'bg-white/10 backdrop-blur-md border border-white/20 text-white'
+                  }`}
+                >
+                  <div>
+                    <h3 className="text-xl font-bold mb-1">{plan.tier}</h3>
+                    <p className={`text-sm mb-4 ${plan.highlight ? 'text-slate-600' : 'text-white/75'}`}>{plan.desc}</p>
+                    <div className="mb-6">
+                      <span className="text-3xl sm:text-4xl font-extrabold">{plan.price}</span>
+                      <span className={`text-sm ${plan.highlight ? 'text-slate-500' : 'text-white/70'}`}>{plan.period}</span>
+                    </div>
+                    <ul className="space-y-2.5 text-sm mb-6">
+                      {plan.features.map((f, i) => (
+                        <li key={i}>• {f}</li>
+                      ))}
+                    </ul>
+                  </div>
+                  <Link
+                    to="/register"
+                    className={`block text-center py-3 rounded-xl font-semibold transition-all ${
+                      plan.highlight
+                        ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white hover:opacity-95'
+                        : 'bg-white text-purple-700 hover:bg-purple-50'
+                    }`}
+                  >
+                    Get Started
+                  </Link>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* FAQ */}
+          <section className="mt-20 mb-12">
+            <div className="text-center mb-8">
+              <h2 className="text-3xl font-bold text-white mb-2">Frequently Asked Questions</h2>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-5xl mx-auto">
+              {[
+                {
+                  q: 'Are creator metrics verified or demo data?',
+                  a: 'Every profile clearly displays its data source. Sample dataset profiles are labeled Demo Dataset, while connected OAuth profiles show live authorized metrics.'
+                },
+                {
+                  q: 'How does the AI Campaign Copilot work?',
+                  a: 'Copilot queries your live MongoDB campaigns, creators, and budgets, and asks explicit confirmation before creating or modifying records.'
+                },
+                {
+                  q: 'Are Razorpay / Stripe payments live?',
+                  a: 'Billing runs in Sandbox Mode by default until you configure production Razorpay or Stripe keys in backend/.env.'
+                },
+                {
+                  q: 'Does InfluenceHub support agencies?',
+                  a: 'Yes! Agencies get a dedicated Client Command Center to manage multiple brand retainers, campaigns, and creator contracts.'
+                }
+              ].map((item, idx) => (
+                <div key={idx} className="bg-white/10 backdrop-blur-md border border-white/20 rounded-xl p-5 text-white">
+                  <h4 className="font-semibold mb-1.5">{item.q}</h4>
+                  <p className="text-sm text-white/80 leading-relaxed">{item.a}</p>
+                </div>
+              ))}
+            </div>
+          </section>
         </div>
+        <Footer />
       </div>
     )
   }

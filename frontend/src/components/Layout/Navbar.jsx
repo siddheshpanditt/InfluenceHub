@@ -1,29 +1,101 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Rocket, Menu, X, LogOut, Settings } from 'lucide-react'
+import { Rocket, Menu, X, LogOut, Settings, Bell, CreditCard } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
+import { apiCall, API_BASE_URL } from '../../utils/api'
 
 const Navbar = () => {
   const location = useLocation()
   const { user, logout } = useAuth()
-  const [isOpen, setIsOpen] = React.useState(false)
-  const [showUserMenu, setShowUserMenu] = React.useState(false)
+  const [isOpen, setIsOpen] = useState(false)
+  const [showUserMenu, setShowUserMenu] = useState(false)
+  const [showNotifs, setShowNotifs] = useState(false)
+  const [notifications, setNotifications] = useState([])
+  const [unreadCount, setUnreadCount] = useState(0)
+
+  const loadNotifications = async () => {
+    if (!user) return
+    try {
+      const res = await apiCall('/notifications')
+      if (res.success) {
+        setNotifications(res.data || [])
+        setUnreadCount(res.unread_count || 0)
+      }
+    } catch {
+      // ignore if offline
+    }
+  }
+
+  useEffect(() => {
+    if (!user) return
+    loadNotifications()
+
+    try {
+      const wsBase = API_BASE_URL.replace(/^http/, 'ws').replace(/\/api$/, '')
+      const ws = new WebSocket(`${wsBase}/ws/notifications/${user.id}`)
+      ws.onmessage = (event) => {
+        try {
+          const msg = JSON.parse(event.data)
+          if (msg.type === 'notification' && msg.data) {
+            setNotifications((prev) => [msg.data, ...prev])
+            setUnreadCount((c) => c + 1)
+          }
+        } catch {
+          // ignore parse error
+        }
+      }
+      return () => ws.close()
+    } catch {
+      return undefined
+    }
+  }, [user?.id])
+
+  const markAllRead = async () => {
+    try {
+      await apiCall('/notifications/read-all', { method: 'POST' })
+      setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))
+      setUnreadCount(0)
+    } catch {
+      // ignore
+    }
+  }
 
   const getNavItems = () => {
     if (!user) return [{ path: '/', label: 'Home' }]
-
     const userType = user.userType || 'company'
+    if (userType === 'admin') {
+      return [
+        { path: '/admin-dashboard', label: 'Admin' },
+        { path: '/company-dashboard', label: 'Campaigns' },
+        { path: '/agency-dashboard', label: 'Agency' },
+        { path: '/search', label: 'Creators' },
+        { path: '/analytics', label: 'Analytics' },
+        { path: '/billing', label: 'Billing' },
+        { path: '/ai-tools', label: 'AI Tools' }
+      ]
+    }
+    if (userType === 'agency') {
+      return [
+        { path: '/agency-dashboard', label: 'Agency' },
+        { path: '/company-dashboard', label: 'Campaigns' },
+        { path: '/search', label: 'Creators' },
+        { path: '/marketplace', label: 'Marketplace' },
+        { path: '/analytics', label: 'Analytics' },
+        { path: '/billing', label: 'Contracts' },
+        { path: '/ai-tools', label: 'AI Tools' }
+      ]
+    }
     if (userType === 'company') {
       return [
         { path: '/company-dashboard', label: 'Dashboard' },
-        { path: '/setup', label: 'Campaigns' },
-        { path: '/search', label: 'Creators' },
+        { path: '/setup', label: 'Studio' },
+        { path: '/search', label: 'Discovery' },
         { path: '/analytics', label: 'Analytics' },
         { path: '/marketplace', label: 'Marketplace' },
         { path: '/portfolios', label: 'Portfolios' },
         { path: '/messages', label: 'Messages' },
-        { path: '/calendar', label: 'Calendar' },
+        { path: '/billing', label: 'Billing' },
         { path: '/ai-tools', label: 'AI Tools' }
       ]
     }
@@ -32,7 +104,7 @@ const Navbar = () => {
       { path: '/marketplace', label: 'Find Brands' },
       { path: '/portfolios', label: 'Portfolios' },
       { path: '/messages', label: 'Messages' },
-      { path: '/analytics', label: 'Analytics' },
+      { path: '/billing', label: 'Contracts' },
       { path: '/calendar', label: 'Calendar' },
       { path: '/ai-tools', label: 'AI Tools' }
     ]
@@ -61,8 +133,7 @@ const Navbar = () => {
             </span>
           </Link>
 
-          {/* Desktop Navigation (xl+ prevents crowding on 768px-1024px tablets) */}
-          <div className="hidden xl:flex items-center space-x-4 2xl:space-x-6">
+          <div className="hidden xl:flex items-center space-x-4 2xl:space-x-5">
             {user &&
               navItems.map((item) => {
                 const isActive = location.pathname === item.path
@@ -71,9 +142,7 @@ const Navbar = () => {
                     key={item.path}
                     to={item.path}
                     className={`text-sm font-medium whitespace-nowrap transition-colors py-1 relative ${
-                      isActive
-                        ? 'text-indigo-600 font-semibold'
-                        : 'text-slate-600 hover:text-slate-900'
+                      isActive ? 'text-indigo-600 font-semibold' : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
                     {item.label}
@@ -84,25 +153,70 @@ const Navbar = () => {
                 )
               })}
 
-            {user?.userType === 'company' && (
+            {(user?.userType === 'company' || user?.userType === 'agency') && (
               <Link
                 to="/setup"
                 className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-medium px-3.5 py-2 rounded-lg transition-all text-sm whitespace-nowrap shadow-sm"
               >
-                + New Campaign
+                + Campaign
               </Link>
             )}
 
             {user && (
               <div className="relative">
                 <button
-                  onClick={() => setShowUserMenu(!showUserMenu)}
+                  aria-label="Notifications"
+                  onClick={() => {
+                    setShowNotifs(!showNotifs)
+                    setShowUserMenu(false)
+                  }}
+                  className="relative p-2 rounded-lg text-slate-600 hover:bg-slate-100 transition-colors"
+                >
+                  <Bell className="w-5 h-5" />
+                  {unreadCount > 0 && (
+                    <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
+                      {unreadCount}
+                    </span>
+                  )}
+                </button>
+                {showNotifs && (
+                  <div className="absolute right-0 top-full mt-2 w-80 bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden">
+                    <div className="p-3 border-b border-slate-100 flex items-center justify-between">
+                      <span className="font-semibold text-sm text-slate-900">Notifications</span>
+                      <button onClick={markAllRead} className="text-xs text-indigo-600 hover:underline">
+                        Mark all read
+                      </button>
+                    </div>
+                    <div className="max-h-72 overflow-y-auto divide-y divide-slate-100">
+                      {notifications.length === 0 ? (
+                        <p className="p-4 text-xs text-slate-500 text-center">No notifications yet</p>
+                      ) : (
+                        notifications.map((n) => (
+                          <div key={n.id} className={`p-3 text-xs ${n.read ? 'bg-white' : 'bg-indigo-50/40'}`}>
+                            <p className="font-semibold text-slate-900">{n.title}</p>
+                            <p className="text-slate-600 mt-0.5">{n.message}</p>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {user && (
+              <div className="relative">
+                <button
+                  onClick={() => {
+                    setShowUserMenu(!showUserMenu)
+                    setShowNotifs(false)
+                  }}
                   className="flex items-center space-x-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 px-3 py-1.5 rounded-lg transition-colors"
                 >
                   <div className="w-6 h-6 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 flex items-center justify-center text-white text-xs font-bold shrink-0">
                     {user.name?.charAt(0) || 'U'}
                   </div>
-                  <span className="text-sm font-medium max-w-[110px] truncate">{user.name || 'User'}</span>
+                  <span className="text-sm font-medium max-w-[100px] truncate">{user.name || 'User'}</span>
                 </button>
 
                 <AnimatePresence>
@@ -118,6 +232,14 @@ const Navbar = () => {
                         <p className="text-slate-900 font-semibold text-sm truncate">{user?.name || 'User'}</p>
                         <p className="text-slate-500 text-xs truncate">{user?.email || 'user@example.com'}</p>
                       </div>
+                      <Link
+                        to="/billing"
+                        onClick={() => setShowUserMenu(false)}
+                        className="w-full flex items-center space-x-2 px-3 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition-colors"
+                      >
+                        <CreditCard className="w-4 h-4" />
+                        <span>Contracts & Billing</span>
+                      </Link>
                       <Link
                         to="/settings"
                         onClick={() => setShowUserMenu(false)}
@@ -143,14 +265,30 @@ const Navbar = () => {
             )}
           </div>
 
-          {/* Mobile & Tablet Menu Button */}
-          <button
-            aria-label="Toggle navigation menu"
-            className="xl:hidden p-2 rounded-lg text-slate-700 hover:bg-slate-100 transition-colors"
-            onClick={() => setIsOpen(!isOpen)}
-          >
-            {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-          </button>
+          {/* Mobile & Tablet Actions */}
+          <div className="flex xl:hidden items-center space-x-2">
+            {user && (
+              <button
+                aria-label="Mobile Notifications"
+                onClick={() => setShowNotifs(!showNotifs)}
+                className="relative p-2 rounded-lg text-slate-700 hover:bg-slate-100"
+              >
+                <Bell className="w-5 h-5" />
+                {unreadCount > 0 && (
+                  <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
+                    {unreadCount}
+                  </span>
+                )}
+              </button>
+            )}
+            <button
+              aria-label="Toggle navigation menu"
+              className="p-2 rounded-lg text-slate-700 hover:bg-slate-100 transition-colors"
+              onClick={() => setIsOpen(!isOpen)}
+            >
+              {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            </button>
+          </div>
         </div>
 
         <AnimatePresence>
@@ -171,9 +309,7 @@ const Navbar = () => {
                         key={item.path}
                         to={item.path}
                         className={`px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                          isActive
-                            ? 'bg-indigo-50 text-indigo-700 font-semibold'
-                            : 'text-slate-700 hover:bg-slate-50'
+                          isActive ? 'bg-indigo-50 text-indigo-700 font-semibold' : 'text-slate-700 hover:bg-slate-50'
                         }`}
                         onClick={() => setIsOpen(false)}
                       >
@@ -183,7 +319,7 @@ const Navbar = () => {
                   })}
               </div>
 
-              {user?.userType === 'company' && (
+              {(user?.userType === 'company' || user?.userType === 'agency') && (
                 <Link
                   to="/setup"
                   className="block w-full btn-primary text-center text-sm py-2.5 mb-3"

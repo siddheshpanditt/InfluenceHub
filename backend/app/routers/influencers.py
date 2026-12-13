@@ -1,29 +1,145 @@
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field
 
 from ..database import get_db
 
 router = APIRouter(tags=["influencers"])
 
 
+class RecommendationRequest(BaseModel):
+    objective: str = Field(default="awareness")
+    niche: str = Field(default="")
+    target_audience: str = Field(default="")
+    country: Optional[str] = None
+    city: Optional[str] = None
+    language: Optional[str] = None
+    budget_inr: Optional[float] = None
+    budget_usd: Optional[float] = None
+    platform_focus: List[str] = Field(default_factory=lambda: ["instagram", "youtube"])
+    preferred_content_types: List[str] = Field(default_factory=list)
+    limit: int = Field(default=10, ge=1, le=30)
+
+
+class CompareRequest(BaseModel):
+    influencer_ids: List[str] = Field(..., min_length=1, max_length=6)
+
+
+def _score_creator(inf: Dict[str, Any], req: RecommendationRequest) -> Dict[str, Any]:
+    text_blob = f"{req.niche} {req.target_audience} {req.objective}".lower()
+    inf_niche = inf.get("niche", "").lower()
+    niche_tokens = [w for w in inf_niche.replace("&", " ").split() if len(w) > 3]
+    niche_hits = sum(1 for t in niche_tokens if t in text_blob)
+    content_relevance = min(100.0, 52.0 + niche_hits * 22.0)
+
+    interests = inf.get("audience_demographics", {}).get("interests", {})
+    interest_hits = sum(1 for k in interests.keys() if k.lower() in text_blob)
+    audience_compat = min(100.0, 58.0 + interest_hits * 18.0)
+
+    eng_rate = float(inf.get("engagement_rate", 3.5))
+    auth = float(inf.get("authenticity_score", 0.85))
+    engagement_score = min(100.0, round((min(eng_rate, 10.0) / 10.0) * 60 + auth * 40, 1))
+
+    loc_match = 72.0
+    if req.country:
+        if req.country.lower() in (inf.get("country", "") + " " + inf.get("location", "")).lower():
+            loc_match = 98.0
+        else:
+            loc_match = 45.0
+    if req.city and req.city.lower() in inf.get("location", "").lower():
+        loc_match = 100.0
+
+    est_inr = float(inf.get("estimated_cost_inr") or (inf.get("estimated_cost", 100) * 83))
+    est_usd = float(inf.get("estimated_cost") or round(est_inr / 83, 1))
+    budget_compat = 82.0
+    if req.budget_inr:
+        budget_compat = 96.0 if est_inr <= req.budget_inr else max(25.0, round(90.0 - ((est_inr - req.budget_inr) / max(req.budget_inr, 1)) * 50, 1))
+    elif req.budget_usd:
+        budget_compat = 96.0 if est_usd <= req.budget_usd else max(25.0, round(90.0 - ((est_usd - req.budget_usd) / max(req.budget_usd, 1)) * 50, 1))
+
+    plat_list = [p.lower() for p in req.platform_focus]
+    plat_perf = 95.0 if inf.get("platform", "").lower() in plat_list else 55.0
+
+    match_score = round(
+        content_relevance * 0.25
+        + audience_compat * 0.20
+        + engagement_score * 0.20
+        + loc_match * 0.12
+        + budget_compat * 0.13
+        + plat_perf * 0.10,
+        1,
+    )
+
+    followers = int(inf.get("followers", 10000))
+    expected_reach = int(followers * (0.28 + (eng_rate / 100) * 3.5))
+    risk_score = round(max(4.0, (1.0 - auth) * 100), 1)
+
+    reasons = []
+    if niche_hits > 0:
+        reasons.append(f"Strong niche alignment ({inf.get('niche')})")
+    if eng_rate >= 5.0:
+        reasons.append(f"High engagement rate ({eng_rate}%)")
+    if req.country and loc_match >= 95:
+        reasons.append(f"Matches target region ({inf.get('location')})")
+    if req.budget_inr and est_inr <= req.budget_inr:
+        reasons.append(f"Within budget (est. ₹{int(est_inr):,})")
+    if not reasons:
+        reasons.append(f"Consistent {inf.get('platform', 'social')} performance & {round(auth * 100)}% authenticity")
+
+    return {
+        **inf,
+        "brand_fit_score": match_score,
+        "match_score": match_score,
+        "engagement_score": engagement_score,
+        "audience_compatibility": round(audience_compat, 1),
+        "estimated_cost": est_usd,
+        "estimated_cost_inr": int(est_inr),
+        "expected_reach": expected_reach,
+        "risk_score": risk_score,
+        "recommendation_explanation": " • ".join(reasons),
+        "is_estimate": True,
+        "data_source": inf.get("data_source", "demo_dataset"),
+    }
+
+
 @router.get("/api/influencers")
 async def search_influencers(
     niche: Optional[str] = None,
     platform: Optional[str] = None,
+    country: Optional[str] = None,
+    city: Optional[str] = None,
+    language: Optional[str] = None,
+    content_type: Optional[str] = None,
+    past_brand: Optional[str] = None,
     min_followers: Optional[int] = None,
     max_followers: Optional[int] = None,
     min_engagement: Optional[float] = None,
+    max_cost_inr: Optional[float] = None,
     q: Optional[str] = None,
+    page: int = 1,
+    limit: int = 24,
 ):
-    """Search and filter influencers from MongoDB."""
+    """Search, filter, and paginate influencers from MongoDB with transparent data provenance."""
     db = await get_db()
     query: Dict[str, Any] = {}
 
-    if platform:
+    if platform and platform.lower() != "all":
         query["platform"] = {"$regex": f"^{platform.strip()}$", "$options": "i"}
-    if niche:
+    if niche and niche.lower() != "all":
         query["niche"] = {"$regex": niche.strip(), "$options": "i"}
+    if country and country.lower() != "all":
+        query["$and"] = query.get("$and", []) + [
+            {"$or": [{"country": {"$regex": country.strip(), "$options": "i"}}, {"location": {"$regex": country.strip(), "$options": "i"}}]}
+        ]
+    if city and city.lower() != "all":
+        query["location"] = {"$regex": city.strip(), "$options": "i"}
+    if language and language.lower() != "all":
+        query["language"] = {"$regex": language.strip(), "$options": "i"}
+    if content_type and content_type.lower() != "all":
+        query["content_type"] = {"$regex": content_type.strip(), "$options": "i"}
+    if past_brand:
+        query["past_brands"] = {"$regex": past_brand.strip(), "$options": "i"}
 
     followers_filter: Dict[str, Any] = {}
     if min_followers is not None:
@@ -35,35 +151,83 @@ async def search_influencers(
 
     if min_engagement is not None:
         query["engagement_rate"] = {"$gte": min_engagement}
+    if max_cost_inr is not None:
+        query["estimated_cost_inr"] = {"$lte": max_cost_inr}
 
     if q:
         regex = {"$regex": q.strip(), "$options": "i"}
-        query["$or"] = [{"name": regex}, {"handle": regex}, {"niche": regex}, {"location": regex}]
+        query["$or"] = [
+            {"name": regex},
+            {"handle": regex},
+            {"niche": regex},
+            {"location": regex},
+            {"country": regex},
+        ]
 
-    docs = await db["influencers"].find(query, {"_id": 0}).sort("followers", -1).to_list(length=50)
+    safe_limit = max(1, min(limit, 50))
+    safe_page = max(1, page)
+    skip = (safe_page - 1) * safe_limit
 
-    results = []
-    for inf in docs:
-        score = 72.0
-        if inf.get("engagement_rate", 0) >= 4.5:
-            score += 12.0
-        if inf.get("authenticity_score", 0) >= 0.9:
-            score += 10.0
-        results.append({**inf, "brand_fit_score": round(min(score, 98.0), 1)})
+    total = await db["influencers"].count_documents(query)
+    docs = (
+        await db["influencers"]
+        .find(query, {"_id": 0})
+        .sort("followers", -1)
+        .skip(skip)
+        .limit(safe_limit)
+        .to_list(length=safe_limit)
+    )
+
+    dummy_req = RecommendationRequest()
+    results = [_score_creator(inf, dummy_req) for inf in docs]
 
     return {
         "success": True,
-        "message": f"Found {len(results)} influencers",
+        "message": f"Found {total} influencers",
         "data": results,
+        "pagination": {
+            "total": total,
+            "page": safe_page,
+            "limit": safe_limit,
+            "pages": max(1, (total + safe_limit - 1) // safe_limit),
+        },
+        "data_source": "demo_dataset",
     }
+
+
+@router.post("/api/influencers/recommend")
+async def recommend_influencers(payload: RecommendationRequest):
+    """AI Campaign-Fit Influencer Recommendation Engine with transparent scoring."""
+    db = await get_db()
+    docs = await db["influencers"].find({}, {"_id": 0}).to_list(length=200)
+    scored = [_score_creator(inf, payload) for inf in docs]
+    scored.sort(key=lambda x: x["match_score"], reverse=True)
+    return {
+        "success": True,
+        "recommendations": scored[: payload.limit],
+        "methodology": "Weighted multi-factor scoring (niche 25%, audience 20%, engagement quality 20%, budget 13%, location 12%, platform 10%).",
+        "disclaimer": "Metrics shown from clearly labeled sample/demo dataset unless linked to verified social OAuth.",
+    }
+
+
+@router.post("/api/influencers/compare")
+async def compare_influencers(payload: CompareRequest):
+    """Compare up to 6 influencers side-by-side."""
+    db = await get_db()
+    docs = await db["influencers"].find(
+        {"id": {"$in": payload.influencer_ids}}, {"_id": 0}
+    ).to_list(length=10)
+    if not docs:
+        raise HTTPException(status_code=404, detail="No matching influencers found")
+    dummy_req = RecommendationRequest()
+    enriched = [_score_creator(d, dummy_req) for d in docs]
+    return {"success": True, "data": enriched}
 
 
 @router.get("/api/portfolios")
 async def get_all_portfolios():
-    """Get all creator portfolios from MongoDB."""
     db = await get_db()
     docs = await db["portfolios"].find({}, {"_id": 0}).to_list(length=100)
-
     summaries = [
         {
             "id": p["id"],
@@ -86,7 +250,6 @@ async def get_all_portfolios():
 
 @router.get("/api/portfolio/{influencer_id}")
 async def get_influencer_portfolio(influencer_id: str):
-    """Get full portfolio details for an influencer from MongoDB."""
     db = await get_db()
     portfolio = await db["portfolios"].find_one({"id": influencer_id}, {"_id": 0})
     if not portfolio:

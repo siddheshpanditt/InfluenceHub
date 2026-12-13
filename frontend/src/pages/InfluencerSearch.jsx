@@ -1,31 +1,64 @@
 import React, { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { 
-  Search, Filter, Star, MapPin, Users, TrendingUp, 
-  Instagram, Youtube, Twitter, Mail, Eye, Heart,
-  CheckCircle, BarChart3, MessageSquare, Send
+import {
+  Search,
+  Star,
+  MapPin,
+  Instagram,
+  Youtube,
+  Twitter,
+  Mail,
+  Eye,
+  Heart,
+  Send,
+  Sparkles,
+  Shield,
+  GitCompare,
+  X
 } from 'lucide-react'
 import toast from 'react-hot-toast'
-import { API_BASE_URL, authHeaders } from '../utils/api'
+import { apiCall } from '../utils/api'
 
 const InfluencerSearch = () => {
   const [searchTerm, setSearchTerm] = useState('')
   const [filters, setFilters] = useState({
     platform: 'all',
     niche: 'all',
+    country: 'all',
+    language: 'all',
+    content_type: 'all',
     minFollowers: '',
     maxFollowers: '',
     minEngagement: '',
-    location: 'all'
+    maxCostInr: ''
   })
+  const [aiBrief, setAiBrief] = useState({
+    objective: 'awareness',
+    niche: '',
+    target_audience: '',
+    country: 'India',
+    budget_inr: ''
+  })
+  const [aiMode, setAiMode] = useState(false)
   const [influencers, setInfluencers] = useState([])
   const [loading, setLoading] = useState(false)
   const [selectedInfluencer, setSelectedInfluencer] = useState(null)
+  const [inspectCreator, setInspectCreator] = useState(null)
+  const [fraudReport, setFraudReport] = useState(null)
+  const [compareIds, setCompareIds] = useState([])
+  const [compareData, setCompareData] = useState(null)
+  const [savedIds, setSavedIds] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('icy-saved-creators') || '[]')
+    } catch {
+      return []
+    }
+  })
   const [showContactModal, setShowContactModal] = useState(false)
   const [sortBy, setSortBy] = useState('brand_fit_score')
 
   useEffect(() => {
-    searchInfluencers()
+    if (!aiMode) searchInfluencers()
   }, [filters, sortBy])
 
   const searchInfluencers = async () => {
@@ -34,275 +67,252 @@ const InfluencerSearch = () => {
       const params = new URLSearchParams()
       if (filters.platform !== 'all') params.append('platform', filters.platform)
       if (filters.niche !== 'all') params.append('niche', filters.niche)
+      if (filters.country !== 'all') params.append('country', filters.country)
+      if (filters.language !== 'all') params.append('language', filters.language)
+      if (filters.content_type !== 'all') params.append('content_type', filters.content_type)
       if (filters.minFollowers) params.append('min_followers', filters.minFollowers)
       if (filters.maxFollowers) params.append('max_followers', filters.maxFollowers)
       if (filters.minEngagement) params.append('min_engagement', filters.minEngagement)
+      if (filters.maxCostInr) params.append('max_cost_inr', filters.maxCostInr)
+      if (searchTerm.trim()) params.append('q', searchTerm.trim())
 
-      const response = await fetch(`${API_BASE_URL}/influencers?${params}`, {
-        headers: authHeaders()
-      })
-      const data = await response.json()
-      
+      const data = await apiCall(`/influencers?${params.toString()}`)
       if (data.success) {
-        let sortedInfluencers = [...data.data]
-        
-        // Sort influencers
-        sortedInfluencers.sort((a, b) => {
-          switch (sortBy) {
-            case 'followers':
-              return b.followers - a.followers
-            case 'engagement_rate':
-              return b.engagement_rate - a.engagement_rate
-            case 'brand_fit_score':
-              return b.brand_fit_score - a.brand_fit_score
-            default:
-              return 0
-          }
+        const sorted = [...data.data].sort((a, b) => {
+          if (sortBy === 'followers') return b.followers - a.followers
+          if (sortBy === 'engagement_rate') return b.engagement_rate - a.engagement_rate
+          return (b.match_score || b.brand_fit_score) - (a.match_score || a.brand_fit_score)
         })
-        
-        setInfluencers(sortedInfluencers)
+        setInfluencers(sorted)
       }
     } catch (error) {
-      console.error('Search error:', error)
-      toast.error('Failed to search influencers')
+      toast.error(error.message || 'Failed to search influencers')
     } finally {
       setLoading(false)
     }
   }
 
-  const sendEmail = async (emailData) => {
+  const runAiRecommendations = async (e) => {
+    e.preventDefault()
+    setAiMode(true)
+    setLoading(true)
     try {
-      const response = await fetch(`${API_BASE_URL}/messages/send-email`, {
+      const res = await apiCall('/influencers/recommend', {
         method: 'POST',
-        headers: authHeaders(),
-        body: JSON.stringify(emailData)
+        body: JSON.stringify({
+          objective: aiBrief.objective,
+          niche: aiBrief.niche,
+          target_audience: aiBrief.target_audience,
+          country: aiBrief.country || null,
+          budget_inr: aiBrief.budget_inr ? Number(aiBrief.budget_inr) : null,
+          limit: 12
+        })
       })
-      
-      const data = await response.json()
-      if (data.success) {
-        toast.success('Email sent successfully!')
-        setShowContactModal(false)
-      } else {
-        toast.error('Failed to send email')
+      if (res.success) {
+        setInfluencers(res.recommendations || [])
+        toast.success('AI Discovery ranked creators for your brief!')
       }
-    } catch (error) {
-      console.error('Email error:', error)
-      toast.error('Failed to send email')
+    } catch (err) {
+      toast.error(err.message || 'AI recommendation failed')
+    } finally {
+      setLoading(false)
     }
   }
 
-  const filteredInfluencers = influencers.filter(influencer =>
-    influencer.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    influencer.handle.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    influencer.niche.toLowerCase().includes(searchTerm.toLowerCase())
-  )
-
-  const InfluencerCard = ({ influencer }) => (
-    <motion.div
-      layout
-      initial={{ opacity: 0, scale: 0.9 }}
-      animate={{ opacity: 1, scale: 1 }}
-      whileHover={{ scale: 1.02, y: -5 }}
-      className="bg-white rounded-2xl p-6 shadow-lg border border-slate-200 hover:shadow-xl transition-all duration-300"
-    >
-      <div className="flex items-start justify-between mb-4">
-        <div className="flex items-center space-x-4">
-          <div className="relative">
-            <div className="w-16 h-16 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full flex items-center justify-center text-white text-xl font-bold">
-              {influencer.name.charAt(0)}
-            </div>
-            <div className="absolute -bottom-1 -right-1 w-6 h-6 bg-white rounded-full flex items-center justify-center">
-              {influencer.platform === 'instagram' && <Instagram className="w-4 h-4 text-pink-600" />}
-              {influencer.platform === 'youtube' && <Youtube className="w-4 h-4 text-red-600" />}
-              {influencer.platform === 'twitter' && <Twitter className="w-4 h-4 text-blue-600" />}
-            </div>
-          </div>
-          <div>
-            <h3 className="text-xl font-bold text-slate-900">{influencer.name}</h3>
-            <p className="text-slate-600">{influencer.handle}</p>
-            <div className="flex items-center space-x-2 mt-1">
-              <MapPin className="w-4 h-4 text-slate-400" />
-              <span className="text-sm text-slate-600">{influencer.location}</span>
-            </div>
-          </div>
-        </div>
-        <div className="text-right">
-          <div className="flex items-center space-x-1 mb-1">
-            <Star className="w-4 h-4 text-yellow-500 fill-current" />
-            <span className="text-sm font-semibold text-slate-900">
-              {influencer.brand_fit_score}%
-            </span>
-          </div>
-          <span className="text-xs text-slate-600">Brand Fit</span>
-        </div>
-      </div>
-
-      <div className="bg-slate-50 rounded-lg p-4 mb-4">
-        <p className="text-sm text-slate-700 font-medium mb-2">Niche: {influencer.niche}</p>
-        <div className="flex flex-wrap gap-2">
-          {influencer.content_style?.map((style, index) => (
-            <span key={index} className="px-2 py-1 bg-purple-100 text-purple-700 rounded-full text-xs">
-              {style}
-            </span>
-          ))}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-3 gap-4 mb-4">
-        <div className="text-center">
-          <div className="text-lg font-bold text-slate-900">
-            {influencer.followers >= 1000000 ? 
-              `${(influencer.followers / 1000000).toFixed(1)}M` :
-              `${(influencer.followers / 1000).toFixed(0)}K`
-            }
-          </div>
-          <div className="text-xs text-slate-600">Followers</div>
-        </div>
-        <div className="text-center">
-          <div className="text-lg font-bold text-slate-900">{influencer.engagement_rate}%</div>
-          <div className="text-xs text-slate-600">Engagement</div>
-        </div>
-        <div className="text-center">
-          <div className="text-lg font-bold text-slate-900">
-            {Math.round(influencer.authenticity_score * 100)}%
-          </div>
-          <div className="text-xs text-slate-600">Authentic</div>
-        </div>
-      </div>
-
-      <div className="space-y-2 mb-4">
-        <div className="flex justify-between text-sm">
-          <span className="text-slate-600">Audience Demographics:</span>
-        </div>
-        <div className="flex space-x-4 text-xs">
-          <div className="flex items-center space-x-1">
-            <div className="w-2 h-2 bg-pink-500 rounded-full"></div>
-            <span>Female {influencer.audience_demographics?.gender?.female || 0}%</span>
-          </div>
-          <div className="flex items-center space-x-1">
-            <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-            <span>Male {influencer.audience_demographics?.gender?.male || 0}%</span>
-          </div>
-        </div>
-      </div>
-
-      <div className="flex space-x-3">
-        <button
-          onClick={() => {
-            setSelectedInfluencer(influencer)
-            setShowContactModal(true)
-          }}
-          className="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 text-white py-2 px-4 rounded-lg font-semibold hover:from-purple-700 hover:to-pink-700 transition-all flex items-center justify-center space-x-2"
-        >
-          <Mail className="w-4 h-4" />
-          <span>Contact</span>
-        </button>
-        <button className="px-4 py-2 border border-slate-300 rounded-lg text-slate-600 hover:bg-slate-50 transition-colors">
-          <Eye className="w-4 h-4" />
-        </button>
-        <button className="px-4 py-2 border border-slate-300 rounded-lg text-slate-600 hover:bg-slate-50 transition-colors">
-          <Heart className="w-4 h-4" />
-        </button>
-      </div>
-    </motion.div>
-  )
-
-  const ContactModal = () => {
-    const [subject, setSubject] = useState('')
-    const [message, setMessage] = useState('')
-    const [email, setEmail] = useState('')
-
-    const handleSubmit = (e) => {
-      e.preventDefault()
-      
-      sendEmail({
-        email: email || `${selectedInfluencer.handle.replace('@', '')}@example.com`,
-        subject: subject || `Partnership Opportunity`,
-        message: message,
-        brand_name: 'Your Brand'
+  const handleInspectCreator = async (inf) => {
+    setInspectCreator(inf)
+    setFraudReport(null)
+    try {
+      const res = await apiCall('/ai/fraud-detect', {
+        method: 'POST',
+        body: JSON.stringify({ username: inf.handle })
       })
+      if (res.success) setFraudReport(res)
+    } catch {
+      // ignore
     }
+  }
 
+  const toggleSave = (inf) => {
+    setSavedIds((prev) => {
+      const exists = prev.includes(inf.id)
+      const next = exists ? prev.filter((id) => id !== inf.id) : [...prev, inf.id]
+      localStorage.setItem('icy-saved-creators', JSON.stringify(next))
+      toast.success(exists ? `Removed ${inf.name} from shortlist` : `Shortlisted ${inf.name}`)
+      return next
+    })
+  }
+
+  const toggleCompare = (id) => {
+    setCompareIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : prev.length < 5 ? [...prev, id] : prev
+    )
+  }
+
+  const runCompare = async () => {
+    try {
+      const res = await apiCall('/influencers/compare', {
+        method: 'POST',
+        body: JSON.stringify({ influencer_ids: compareIds })
+      })
+      if (res.success) setCompareData(res.data)
+    } catch (err) {
+      toast.error(err.message || 'Comparison failed')
+    }
+  }
+
+  const sendEmail = async (emailData) => {
+    try {
+      const data = await apiCall('/messages/send-email', {
+        method: 'POST',
+        body: JSON.stringify(emailData)
+      })
+      if (data.success) {
+        toast.success('Outreach saved & sent!')
+        setShowContactModal(false)
+      }
+    } catch (error) {
+      toast.error(error.message || 'Failed to send email')
+    }
+  }
+
+  const filteredInfluencers = influencers.filter(
+    (inf) =>
+      inf.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      inf.handle.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      inf.niche.toLowerCase().includes(searchTerm.toLowerCase())
+  )
+
+  const InfluencerCard = ({ influencer }) => {
+    const isSaved = savedIds.includes(influencer.id)
+    const isCompared = compareIds.includes(influencer.id)
     return (
       <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-        onClick={() => setShowContactModal(false)}
+        layout
+        initial={{ opacity: 0, scale: 0.96 }}
+        animate={{ opacity: 1, scale: 1 }}
+        whileHover={{ y: -4 }}
+        className="bg-white rounded-2xl p-5 sm:p-6 shadow-lg border border-slate-200 hover:shadow-xl transition-all duration-300 flex flex-col justify-between"
       >
-        <motion.div
-          initial={{ scale: 0.9, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          exit={{ scale: 0.9, opacity: 0 }}
-          className="bg-white rounded-2xl max-w-md w-full p-6"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="flex items-center space-x-4 mb-6">
-            <div className="w-12 h-12 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full flex items-center justify-center text-white font-bold">
-              {selectedInfluencer?.name.charAt(0)}
+        <div>
+          <div className="flex items-start justify-between gap-2 mb-4">
+            <div className="flex items-center space-x-3 min-w-0">
+              <div className="relative shrink-0">
+                <div className="w-12 h-12 sm:w-14 sm:h-14 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full flex items-center justify-center text-white text-lg font-bold">
+                  {influencer.name.charAt(0)}
+                </div>
+                <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-white rounded-full flex items-center justify-center shadow">
+                  {influencer.platform === 'instagram' && <Instagram className="w-3.5 h-3.5 text-pink-600" />}
+                  {influencer.platform === 'youtube' && <Youtube className="w-3.5 h-3.5 text-red-600" />}
+                  {influencer.platform === 'twitter' && <Twitter className="w-3.5 h-3.5 text-blue-600" />}
+                </div>
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-lg font-bold text-slate-900 truncate">{influencer.name}</h3>
+                <p className="text-xs sm:text-sm text-slate-600 truncate">@{influencer.handle.replace(/^@/, '')}</p>
+                <div className="flex items-center space-x-1 mt-0.5 text-xs text-slate-500">
+                  <MapPin className="w-3 h-3 shrink-0" />
+                  <span className="truncate">{influencer.location}</span>
+                </div>
+              </div>
             </div>
-            <div>
-              <h3 className="text-xl font-bold text-slate-900">Contact {selectedInfluencer?.name}</h3>
-              <p className="text-slate-600">{selectedInfluencer?.handle}</p>
+            <div className="text-right shrink-0">
+              <div className="flex items-center justify-end space-x-1">
+                <Star className="w-4 h-4 text-yellow-500 fill-current" />
+                <span className="text-sm font-bold text-slate-900">
+                  {influencer.match_score || influencer.brand_fit_score}%
+                </span>
+              </div>
+              <span className="text-[11px] text-slate-500">Match Score</span>
             </div>
           </div>
-          
-          <form onSubmit={handleSubmit} className="space-y-4">
+
+          <div className="bg-slate-50 rounded-xl p-3 mb-3">
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <p className="text-xs font-semibold text-slate-800 truncate">{influencer.niche}</p>
+              <span className="text-[10px] px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-medium shrink-0">
+                {influencer.data_source === 'demo_dataset' ? 'Demo Dataset' : 'Verified'}
+              </span>
+            </div>
+            {influencer.recommendation_explanation && (
+              <p className="text-[11px] text-slate-600 mb-2">{influencer.recommendation_explanation}</p>
+            )}
+            <div className="flex flex-wrap gap-1.5">
+              {influencer.content_style?.slice(0, 3).map((style, idx) => (
+                <span key={idx} className="px-2 py-0.5 bg-purple-100 text-purple-700 rounded-full text-[11px]">
+                  {style}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-4 gap-2 mb-4 text-center bg-slate-50/70 rounded-xl p-2.5">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">Email</label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-                placeholder={`${selectedInfluencer?.handle.replace('@', '')}@example.com`}
-                required
-              />
+              <div className="text-sm font-bold text-slate-900">
+                {influencer.followers >= 1000000
+                  ? `${(influencer.followers / 1000000).toFixed(1)}M`
+                  : `${(influencer.followers / 1000).toFixed(0)}K`}
+              </div>
+              <div className="text-[10px] text-slate-500">Followers</div>
             </div>
-            
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">Subject</label>
-              <input
-                type="text"
-                value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-                className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-                placeholder="Partnership Opportunity"
-                required
-              />
+              <div className="text-sm font-bold text-slate-900">{influencer.engagement_rate}%</div>
+              <div className="text-[10px] text-slate-500">Eng Rate</div>
             </div>
-            
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">Message</label>
-              <textarea
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                rows={6}
-                className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-                placeholder="Hi! I'd love to discuss a potential collaboration..."
-                required
-              />
+              <div className="text-sm font-bold text-emerald-700">
+                {Math.round((influencer.authenticity_score || 0.9) * 100)}%
+              </div>
+              <div className="text-[10px] text-slate-500">Authentic</div>
             </div>
-            
-            <div className="flex space-x-3">
-              <button
-                type="button"
-                onClick={() => setShowContactModal(false)}
-                className="flex-1 px-4 py-3 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 text-white py-3 rounded-lg font-semibold hover:from-purple-700 hover:to-pink-700 transition-all flex items-center justify-center space-x-2"
-              >
-                <Send className="w-4 h-4" />
-                <span>Send Email</span>
-              </button>
+            <div>
+              <div className="text-sm font-bold text-slate-900">
+                ₹{((influencer.estimated_cost_inr || 4000) / 1000).toFixed(1)}K
+              </div>
+              <div className="text-[10px] text-slate-500">Est. Cost</div>
             </div>
-          </form>
-        </motion.div>
+          </div>
+        </div>
+
+        <div className="flex items-center space-x-2">
+          <button
+            onClick={() => {
+              setSelectedInfluencer(influencer)
+              setShowContactModal(true)
+            }}
+            className="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 text-white py-2 px-3 rounded-lg font-semibold hover:from-purple-700 hover:to-pink-700 transition-all flex items-center justify-center space-x-1.5 text-xs sm:text-sm"
+          >
+            <Mail className="w-4 h-4" />
+            <span>Contact</span>
+          </button>
+          <button
+            onClick={() => handleInspectCreator(influencer)}
+            title="Inspect Creator Intelligence & Authenticity"
+            className="p-2 border border-slate-300 rounded-lg text-slate-600 hover:bg-slate-50"
+          >
+            <Eye className="w-4 h-4" />
+          </button>
+          <button
+            onClick={() => toggleSave(influencer)}
+            title="Shortlist Creator"
+            className={`p-2 border rounded-lg transition-colors ${
+              isSaved ? 'border-pink-300 bg-pink-50 text-pink-600' : 'border-slate-300 text-slate-600 hover:bg-slate-50'
+            }`}
+          >
+            <Heart className={`w-4 h-4 ${isSaved ? 'fill-current' : ''}`} />
+          </button>
+          <button
+            onClick={() => toggleCompare(influencer.id)}
+            title="Select for Comparison"
+            className={`p-2 border rounded-lg transition-colors ${
+              isCompared
+                ? 'border-indigo-400 bg-indigo-50 text-indigo-700'
+                : 'border-slate-300 text-slate-600 hover:bg-slate-50'
+            }`}
+          >
+            <GitCompare className="w-4 h-4" />
+          </button>
+        </div>
       </motion.div>
     )
   }
@@ -310,128 +320,178 @@ const InfluencerSearch = () => {
   return (
     <div className="min-h-screen bg-slate-50 py-8 px-4">
       <div className="container mx-auto max-w-7xl">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="text-center mb-8"
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div>
+            <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 mb-1">AI Creator Discovery</h1>
+            <p className="text-slate-600">
+              Filter by country, language, budget & content format — or let AI match your campaign brief
+            </p>
+          </div>
+          {compareIds.length >= 2 && (
+            <button onClick={runCompare} className="btn-primary flex items-center space-x-2 text-sm">
+              <GitCompare className="w-4 h-4" />
+              <span>Compare Selected ({compareIds.length})</span>
+            </button>
+          )}
+        </div>
+
+        {/* AI Recommendation Brief Bar */}
+        <form
+          onSubmit={runAiRecommendations}
+          className="bg-gradient-to-r from-indigo-600 to-purple-700 rounded-2xl p-5 sm:p-6 text-white mb-8 shadow-lg"
         >
-          <h1 className="text-4xl font-bold text-slate-900 mb-4">Find Influencers</h1>
-          <p className="text-xl text-slate-600">
-            Discover authentic creators perfect for your brand
-          </p>
-        </motion.div>
+          <div className="flex items-center space-x-2 mb-3">
+            <Sparkles className="w-5 h-5 text-amber-300" />
+            <h2 className="font-bold text-base sm:text-lg">AI Campaign-Fit Recommender</h2>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <input
+              type="text"
+              placeholder="Niche / Product (e.g., skincare, tech)"
+              value={aiBrief.niche}
+              onChange={(e) => setAiBrief((p) => ({ ...p, niche: e.target.value }))}
+              className="px-3.5 py-2.5 rounded-xl bg-white/15 border border-white/25 text-white placeholder:text-white/70 text-sm focus:outline-none"
+            />
+            <input
+              type="text"
+              placeholder="Target Audience"
+              value={aiBrief.target_audience}
+              onChange={(e) => setAiBrief((p) => ({ ...p, target_audience: e.target.value }))}
+              className="px-3.5 py-2.5 rounded-xl bg-white/15 border border-white/25 text-white placeholder:text-white/70 text-sm focus:outline-none"
+            />
+            <input
+              type="text"
+              placeholder="Country (e.g., India)"
+              value={aiBrief.country}
+              onChange={(e) => setAiBrief((p) => ({ ...p, country: e.target.value }))}
+              className="px-3.5 py-2.5 rounded-xl bg-white/15 border border-white/25 text-white placeholder:text-white/70 text-sm focus:outline-none"
+            />
+            <input
+              type="number"
+              placeholder="Max Budget (₹)"
+              value={aiBrief.budget_inr}
+              onChange={(e) => setAiBrief((p) => ({ ...p, budget_inr: e.target.value }))}
+              className="px-3.5 py-2.5 rounded-xl bg-white/15 border border-white/25 text-white placeholder:text-white/70 text-sm focus:outline-none"
+            />
+            <button
+              type="submit"
+              className="bg-white text-indigo-700 hover:bg-indigo-50 font-semibold py-2.5 px-4 rounded-xl text-sm transition-colors"
+            >
+              Get AI Matches
+            </button>
+          </div>
+        </form>
 
         <div className="flex flex-col lg:flex-row gap-8">
           <div className="lg:w-1/4">
-            <div className="bg-white rounded-2xl p-6 shadow-lg border border-slate-200 sticky top-8">
-              <h3 className="text-lg font-semibold text-slate-900 mb-4">Search & Filters</h3>
-              
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Search</label>
-                  <div className="relative">
-                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 transform -translate-y-1/2" />
-                    <input
-                      type="text"
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                      className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-                      placeholder="Search influencers..."
-                    />
-                  </div>
+            <div className="bg-white rounded-2xl p-6 shadow-lg border border-slate-200 lg:sticky lg:top-24 space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-semibold text-slate-900">Filters</h3>
+                {aiMode && (
+                  <button
+                    onClick={() => {
+                      setAiMode(false)
+                      searchInfluencers()
+                    }}
+                    className="text-xs text-indigo-600 font-medium"
+                  >
+                    Reset AI
+                  </button>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">Search</label>
+                <div className="relative">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="input-field pl-10 py-2 text-sm"
+                    placeholder="Name, handle, city..."
+                  />
                 </div>
-                
+              </div>
+
+              <div className="grid grid-cols-2 lg:grid-cols-1 gap-3">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Platform</label>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Platform</label>
                   <select
                     value={filters.platform}
-                    onChange={(e) => setFilters(prev => ({ ...prev, platform: e.target.value }))}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                    onChange={(e) => setFilters((p) => ({ ...p, platform: e.target.value }))}
+                    className="input-field py-2 text-sm"
                   >
                     <option value="all">All Platforms</option>
                     <option value="instagram">Instagram</option>
                     <option value="youtube">YouTube</option>
                     <option value="tiktok">TikTok</option>
+                    <option value="linkedin">LinkedIn</option>
                   </select>
                 </div>
-                
+
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Niche</label>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Country</label>
+                  <select
+                    value={filters.country}
+                    onChange={(e) => setFilters((p) => ({ ...p, country: e.target.value }))}
+                    className="input-field py-2 text-sm"
+                  >
+                    <option value="all">All Countries</option>
+                    <option value="India">India</option>
+                    <option value="USA">USA</option>
+                    <option value="UK">UK</option>
+                    <option value="Canada">Canada</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Category</label>
                   <select
                     value={filters.niche}
-                    onChange={(e) => setFilters(prev => ({ ...prev, niche: e.target.value }))}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                    onChange={(e) => setFilters((p) => ({ ...p, niche: e.target.value }))}
+                    className="input-field py-2 text-sm"
                   >
                     <option value="all">All Niches</option>
-                    <option value="beauty">Beauty</option>
+                    <option value="beauty">Beauty & Skincare</option>
+                    <option value="tech">Technology</option>
                     <option value="fashion">Fashion</option>
                     <option value="fitness">Fitness</option>
-                    <option value="tech">Technology</option>
                     <option value="lifestyle">Lifestyle</option>
                   </select>
                 </div>
-                
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-2">Min Followers</label>
-                    <input
-                      type="number"
-                      value={filters.minFollowers}
-                      onChange={(e) => setFilters(prev => ({ ...prev, minFollowers: e.target.value }))}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-                      placeholder="1000"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-2">Max Followers</label>
-                    <input
-                      type="number"
-                      value={filters.maxFollowers}
-                      onChange={(e) => setFilters(prev => ({ ...prev, maxFollowers: e.target.value }))}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-                      placeholder="100000"
-                    />
-                  </div>
-                </div>
-                
+
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Min Engagement Rate</label>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Max Price (₹)</label>
                   <input
                     type="number"
-                    step="0.1"
-                    value={filters.minEngagement}
-                    onChange={(e) => setFilters(prev => ({ ...prev, minEngagement: e.target.value }))}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-                    placeholder="2.0"
+                    value={filters.maxCostInr}
+                    onChange={(e) => setFilters((p) => ({ ...p, maxCostInr: e.target.value }))}
+                    className="input-field py-2 text-sm"
+                    placeholder="e.g., 5000"
                   />
                 </div>
-                
-                <button
-                  onClick={searchInfluencers}
-                  className="w-full bg-gradient-to-r from-purple-600 to-pink-600 text-white py-2 px-4 rounded-lg font-semibold hover:from-purple-700 hover:to-pink-700 transition-all"
-                >
-                  Search Influencers
-                </button>
               </div>
+
+              <button onClick={() => { setAiMode(false); searchInfluencers() }} className="w-full btn-primary py-2.5 text-sm">
+                Apply Filters
+              </button>
             </div>
           </div>
 
           <div className="lg:w-3/4">
-            <div className="flex items-center justify-between mb-6">
-              <div className="flex items-center space-x-4">
-                <span className="text-slate-600">
-                  {filteredInfluencers.length} influencers found
-                </span>
-              </div>
-              
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+              <span className="text-sm text-slate-600">
+                {filteredInfluencers.length} creators shown {aiMode ? '(AI Ranked)' : ''}
+              </span>
               <div className="flex items-center space-x-2">
-                <span className="text-sm text-slate-600">Sort by:</span>
+                <span className="text-xs text-slate-600">Sort:</span>
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
-                  className="px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                  className="px-3 py-1.5 border border-slate-300 rounded-lg text-sm bg-white"
                 >
-                  <option value="brand_fit_score">Brand Fit Score</option>
+                  <option value="brand_fit_score">Match Score</option>
                   <option value="followers">Followers</option>
                   <option value="engagement_rate">Engagement Rate</option>
                 </select>
@@ -440,33 +500,186 @@ const InfluencerSearch = () => {
 
             {loading ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {[...Array(6)].map((_, i) => (
-                  <div key={i} className="animate-pulse bg-slate-200 h-64 rounded-2xl"></div>
+                {[...Array(4)].map((_, i) => (
+                  <div key={i} className="animate-pulse bg-slate-200 h-64 rounded-2xl" />
                 ))}
               </div>
             ) : (
-              <motion.div
-                layout
-                className="grid grid-cols-1 md:grid-cols-2 gap-6"
-              >
-                {filteredInfluencers.map((influencer) => (
-                  <InfluencerCard key={influencer.id} influencer={influencer} />
+              <motion.div layout className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {filteredInfluencers.map((inf) => (
+                  <InfluencerCard key={inf.id} influencer={inf} />
                 ))}
               </motion.div>
-            )}
-
-            {!loading && filteredInfluencers.length === 0 && (
-              <div className="text-center py-12">
-                <Search className="w-16 h-16 text-slate-300 mx-auto mb-4" />
-                <h3 className="text-xl font-semibold text-slate-900 mb-2">No influencers found</h3>
-                <p className="text-slate-600">Try adjusting your search criteria</p>
-              </div>
             )}
           </div>
         </div>
 
+        {/* Creator Intelligence & Fraud Modal */}
         <AnimatePresence>
-          {showContactModal && <ContactModal />}
+          {inspectCreator && (
+            <div
+              className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+              onClick={() => setInspectCreator(null)}
+            >
+              <div
+                className="bg-white rounded-2xl max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-center justify-between mb-4">
+                  <div>
+                    <h3 className="text-xl font-bold text-slate-900">{inspectCreator.name}</h3>
+                    <p className="text-sm text-slate-500">
+                      @{inspectCreator.handle} • {inspectCreator.location}
+                    </p>
+                  </div>
+                  <button onClick={() => setInspectCreator(null)} className="text-slate-400 hover:text-slate-600">
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+
+                {fraudReport ? (
+                  <div className="space-y-4">
+                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="flex items-center space-x-1.5 text-sm font-semibold text-slate-800">
+                          <Shield className="w-4 h-4 text-emerald-600" />
+                          <span>{fraudReport.risk_classification}</span>
+                        </span>
+                        <span className="text-lg font-bold text-emerald-700">
+                          {fraudReport.authenticity_score}% Authentic
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-500">
+                        Source: {fraudReport.data_source} • Confidence: {fraudReport.confidence_level}%
+                      </p>
+                    </div>
+                    <div>
+                      <h4 className="text-xs font-semibold text-slate-600 uppercase mb-2">Evidence & Signals</h4>
+                      <div className="space-y-2">
+                        {fraudReport.evidence?.map((ev, i) => (
+                          <div key={i} className="text-xs p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-700">
+                            {ev.description}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-sm text-slate-500 py-6 text-center">Running evidence-based authenticity check...</p>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Side-by-side Comparison Modal */}
+          {compareData && (
+            <div
+              className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+              onClick={() => setCompareData(null)}
+            >
+              <div
+                className="bg-white rounded-2xl max-w-4xl w-full p-6 max-h-[90vh] overflow-y-auto"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-xl font-bold text-slate-900">Creator Side-by-Side Comparison</h3>
+                  <button onClick={() => setCompareData(null)} className="text-slate-400 hover:text-slate-600">
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm text-left">
+                    <thead>
+                      <tr className="border-b border-slate-200 text-slate-600">
+                        <th className="py-2 pr-4">Creator</th>
+                        <th className="py-2 pr-4">Platform</th>
+                        <th className="py-2 pr-4">Followers</th>
+                        <th className="py-2 pr-4">Eng Rate</th>
+                        <th className="py-2 pr-4">Authenticity</th>
+                        <th className="py-2 pr-4">Est. Cost</th>
+                        <th className="py-2">Expected Reach</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {compareData.map((c) => (
+                        <tr key={c.id} className="border-b border-slate-100">
+                          <td className="py-3 pr-4 font-semibold text-slate-900">{c.name}</td>
+                          <td className="py-3 pr-4 capitalize">{c.platform}</td>
+                          <td className="py-3 pr-4">{c.followers.toLocaleString()}</td>
+                          <td className="py-3 pr-4">{c.engagement_rate}%</td>
+                          <td className="py-3 pr-4 text-emerald-700 font-medium">
+                            {Math.round((c.authenticity_score || 0.9) * 100)}%
+                          </td>
+                          <td className="py-3 pr-4">₹{c.estimated_cost_inr?.toLocaleString()}</td>
+                          <td className="py-3">{c.expected_reach?.toLocaleString()}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Contact Modal */}
+          {showContactModal && selectedInfluencer && (
+            <div
+              className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+              onClick={() => setShowContactModal(false)}
+            >
+              <div
+                className="bg-white rounded-2xl max-w-md w-full p-6"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <h3 className="text-xl font-bold text-slate-900 mb-1">Contact {selectedInfluencer.name}</h3>
+                <p className="text-sm text-slate-500 mb-4">@{selectedInfluencer.handle}</p>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    const fd = new FormData(e.currentTarget)
+                    sendEmail({
+                      email: fd.get('email'),
+                      subject: fd.get('subject'),
+                      message: fd.get('message'),
+                      brand_name: 'InfluenceHub Brand',
+                      influencer_name: selectedInfluencer.name,
+                      influencer_id: selectedInfluencer.id
+                    })
+                  }}
+                  className="space-y-4"
+                >
+                  <input
+                    name="email"
+                    type="email"
+                    required
+                    defaultValue={`${selectedInfluencer.handle.replace('@', '')}@example.com`}
+                    className="input-field"
+                  />
+                  <input name="subject" type="text" required defaultValue="Creator Partnership Opportunity" className="input-field" />
+                  <textarea
+                    name="message"
+                    rows={4}
+                    required
+                    placeholder="Introduce your brand and collaboration deliverables..."
+                    className="input-field"
+                  />
+                  <div className="flex space-x-3">
+                    <button
+                      type="button"
+                      onClick={() => setShowContactModal(false)}
+                      className="flex-1 py-2.5 border border-slate-300 rounded-lg text-slate-700"
+                    >
+                      Cancel
+                    </button>
+                    <button type="submit" className="flex-1 btn-primary py-2.5 flex items-center justify-center space-x-1.5">
+                      <Send className="w-4 h-4" />
+                      <span>Send</span>
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
         </AnimatePresence>
       </div>
     </div>
