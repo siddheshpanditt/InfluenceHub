@@ -9,6 +9,7 @@ import toast from 'react-hot-toast'
 
 const AITools = () => {
   const [activeTool, setActiveTool] = useState(null)
+  const [selectedCategory, setSelectedCategory] = useState('All')
   const [loading, setLoading] = useState(false)
   const [results, setResults] = useState({})
 
@@ -413,12 +414,126 @@ const AITools = () => {
                       </div>
                     )}
 
-                    {/* Add more result renderers for other tools */}
-                    {!['fraud-detection', 'message-generator', 'content-generator', 'hashtag-generator', 'roi-calculator'].includes(tool.id) && (
-                      <div className="bg-slate-50 rounded-lg p-4">
-                        <pre className="text-sm text-slate-700 whitespace-pre-wrap">
-                          {JSON.stringify(result, null, 2)}
-                        </pre>
+                    {tool.id === 'audience-analyzer' && result.analysis && (
+                      <div className="bg-slate-50 rounded-lg p-4 space-y-4">
+                        <div className="flex items-center justify-between">
+                          <h4 className="font-semibold text-slate-900">Audience Insights ({result.analysis.platform})</h4>
+                          <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-green-100 text-green-700">
+                            {result.analysis.audience_health?.authenticity_score}% Authentic
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-3 text-sm">
+                          <div className="bg-white p-3 rounded-lg border">
+                            <p className="text-slate-500 text-xs">Avg Engagement</p>
+                            <p className="font-bold text-slate-900">{result.analysis.engagement_patterns?.avg_engagement_rate}%</p>
+                          </div>
+                          <div className="bg-white p-3 rounded-lg border">
+                            <p className="text-slate-500 text-xs">Peak Activity</p>
+                            <p className="font-bold text-slate-900">{result.analysis.engagement_patterns?.peak_activity}</p>
+                          </div>
+                        </div>
+                        <div>
+                          <p className="text-xs font-semibold text-slate-600 mb-2">Top Interests</p>
+                          <div className="flex flex-wrap gap-2">
+                            {result.analysis.interests?.map((item, i) => (
+                              <span key={i} className="px-2.5 py-1 bg-purple-100 text-purple-700 rounded-full text-xs font-medium">
+                                {item.category} ({item.percentage}%)
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                        <ul className="space-y-1 text-sm text-slate-700">
+                          {result.analysis.recommendations?.map((r, i) => (
+                            <li key={i}>• {r}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {tool.id === 'competitor-analyzer' && result.analysis && (
+                      <div className="bg-slate-50 rounded-lg p-4 space-y-4">
+                        <h4 className="font-semibold text-slate-900">
+                          Competitor: {result.analysis.competitor_profile?.username}
+                        </h4>
+                        <div className="grid grid-cols-2 gap-3 text-sm">
+                          <div className="bg-white p-3 rounded-lg border">
+                            <p className="text-slate-500 text-xs">Followers</p>
+                            <p className="font-bold text-slate-900">
+                              {result.analysis.competitor_profile?.followers?.toLocaleString()}
+                            </p>
+                          </div>
+                          <div className="bg-white p-3 rounded-lg border">
+                            <p className="text-slate-500 text-xs">Engagement Rate</p>
+                            <p className="font-bold text-slate-900">
+                              {result.analysis.competitor_profile?.engagement_rate}%
+                            </p>
+                          </div>
+                        </div>
+                        <div>
+                          <p className="text-xs font-semibold text-slate-600 mb-1.5">Top Content Formats</p>
+                          <div className="flex flex-wrap gap-2">
+                            {result.analysis.content_strategy?.top_content_types?.map((t, i) => (
+                              <span key={i} className="px-2.5 py-1 bg-teal-100 text-teal-800 rounded-full text-xs font-medium">
+                                {t}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                        <div>
+                          <p className="text-xs font-semibold text-slate-600 mb-1.5">Growth Opportunities</p>
+                          <ul className="space-y-1 text-sm text-slate-700">
+                            {result.analysis.opportunities?.map((o, i) => (
+                              <li key={i}>• {o}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      </div>
+                    )}
+
+                    {tool.id === 'trend-analyzer' && result.trends && (
+                      <div className="bg-slate-50 rounded-lg p-4 space-y-4">
+                        <h4 className="font-semibold text-slate-900">Trending Hashtags & Formats</h4>
+                        <div className="space-y-2">
+                          {result.trends.trending_hashtags?.map((t, i) => (
+                            <div key={i} className="flex items-center justify-between bg-white p-2.5 rounded-lg border text-sm">
+                              <span className="font-medium text-purple-700">{t.hashtag}</span>
+                              <span className="text-green-600 font-semibold">{t.growth} ({t.posts})</span>
+                            </div>
+                          ))}
+                        </div>
+                        <div className="space-y-2">
+                          {result.trends.content_trends?.map((c, i) => (
+                            <div key={i} className="flex items-center justify-between bg-white p-2.5 rounded-lg border text-sm">
+                              <span className="font-medium text-slate-800">{c.type}</span>
+                              <span className="text-blue-600 font-semibold">{c.engagement} eng</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {tool.id === 'performance-optimizer' && result.optimization && (
+                      <div className="bg-slate-50 rounded-lg p-4 space-y-4">
+                        <h4 className="font-semibold text-slate-900">Optimization Plan</h4>
+                        <div className="space-y-2">
+                          {result.optimization.optimization_opportunities?.map((opt, i) => (
+                            <div key={i} className="bg-white p-3 rounded-lg border text-sm">
+                              <div className="flex justify-between font-semibold text-slate-900">
+                                <span>{opt.area}</span>
+                                <span className="text-emerald-600">{opt.potential_improvement}</span>
+                              </div>
+                              <p className="text-slate-600 text-xs mt-1">Recommended: {opt.recommended}</p>
+                            </div>
+                          ))}
+                        </div>
+                        <div className="grid grid-cols-3 gap-2 text-center">
+                          {Object.entries(result.optimization.predicted_improvements || {}).map(([k, v]) => (
+                            <div key={k} className="bg-purple-50 p-2 rounded-lg">
+                              <p className="font-bold text-purple-700 text-sm">{v}</p>
+                              <p className="text-[11px] text-slate-600 capitalize">{k.replace('_', ' ')}</p>
+                            </div>
+                          ))}
+                        </div>
                       </div>
                     )}
                   </div>
@@ -451,15 +566,19 @@ const AITools = () => {
         </motion.div>
 
         <div className="mb-8">
-          <div className="flex flex-wrap gap-4 justify-center">
-            {categories.map((category) => (
-              <motion.div
+          <div className="flex flex-wrap gap-2 sm:gap-3 justify-center">
+            {['All', ...categories].map((category) => (
+              <button
                 key={category}
-                whileHover={{ scale: 1.05 }}
-                className="bg-white px-4 py-2 rounded-full border border-slate-200 text-slate-700 font-medium"
+                onClick={() => setSelectedCategory(category)}
+                className={`px-4 py-2 rounded-full border text-sm font-medium transition-all ${
+                  selectedCategory === category
+                    ? 'bg-gradient-to-r from-purple-600 to-pink-600 text-white border-transparent shadow-md'
+                    : 'bg-white border-slate-200 text-slate-700 hover:border-purple-300'
+                }`}
               >
                 {category}
-              </motion.div>
+              </button>
             ))}
           </div>
         </div>
@@ -468,9 +587,11 @@ const AITools = () => {
           layout
           className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
         >
-          {tools.map((tool) => (
-            <ToolCard key={tool.id} tool={tool} />
-          ))}
+          {tools
+            .filter((t) => selectedCategory === 'All' || t.category === selectedCategory)
+            .map((tool) => (
+              <ToolCard key={tool.id} tool={tool} />
+            ))}
         </motion.div>
 
         <AnimatePresence>

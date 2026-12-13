@@ -223,34 +223,34 @@ const PortfolioDetail = () => {
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Header */}
-      <div className="relative h-80 overflow-hidden">
+      <div className="relative h-72 sm:h-80 overflow-hidden">
         <img 
           src={portfolio.cover_image} 
           alt="Cover"
           className="w-full h-full object-cover"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-black/20" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/20" />
         
-        <div className="absolute top-6 left-6">
+        <div className="absolute top-4 left-4 sm:top-6 sm:left-6">
           <Link 
             to="/portfolios"
-            className="flex items-center space-x-2 text-white hover:text-white/80 transition-colors"
+            className="flex items-center space-x-2 text-white hover:text-white/80 transition-colors bg-black/30 backdrop-blur-sm px-3 py-1.5 rounded-lg text-sm"
           >
-            <ArrowLeft className="w-5 h-5" />
+            <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5" />
             <span>Back to Portfolios</span>
           </Link>
         </div>
 
-        <div className="absolute bottom-8 left-8 flex items-end space-x-6">
+        <div className="absolute bottom-4 left-4 right-4 sm:bottom-8 sm:left-8 sm:right-8 flex flex-col sm:flex-row sm:items-end gap-3 sm:gap-6">
           <img 
             src={portfolio.avatar} 
             alt={portfolio.name}
-            className="w-24 h-24 rounded-full border-4 border-white shadow-lg"
+            className="w-16 h-16 sm:w-24 sm:h-24 rounded-full border-4 border-white shadow-lg shrink-0 object-cover"
           />
-          <div className="text-white">
-            <h1 className="text-4xl font-bold mb-2">{portfolio.name}</h1>
-            <p className="text-xl text-white/90 mb-2">{portfolio.handle}</p>
-            <p className="text-white/80 max-w-2xl">{portfolio.bio}</p>
+          <div className="text-white min-w-0">
+            <h1 className="text-2xl sm:text-4xl font-bold mb-1 truncate">{portfolio.name}</h1>
+            <p className="text-base sm:text-xl text-white/90 mb-1">{portfolio.handle}</p>
+            <p className="text-xs sm:text-base text-white/80 max-w-2xl line-clamp-2">{portfolio.bio}</p>
           </div>
         </div>
       </div>

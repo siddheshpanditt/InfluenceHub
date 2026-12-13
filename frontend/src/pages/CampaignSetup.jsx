@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { useCampaign } from '../contexts/CampaignContext'
 import LoadingSpinner from '../components/UI/LoadingSpinner'
 import { ArrowLeft } from 'lucide-react'
+import toast from 'react-hot-toast'
 
 const CampaignSetup = () => {
   const navigate = useNavigate()
@@ -75,8 +76,34 @@ const CampaignSetup = () => {
     }))
   }
 
-  const nextStep = () => setCurrentStep(prev => Math.min(prev + 1, 4))
-  const prevStep = () => setCurrentStep(prev => Math.max(prev - 1, 1))
+  const nextStep = () => {
+    if (currentStep === 1) {
+      if (!formData.brand_name.trim()) {
+        toast.error('Please enter your Brand/Product Name')
+        return
+      }
+      if (formData.product_details.trim().length < 5) {
+        toast.error('Please enter at least a brief product description (5+ chars)')
+        return
+      }
+    } else if (currentStep === 2) {
+      if (formData.target_audience.trim().length < 3) {
+        toast.error('Please describe your Target Audience')
+        return
+      }
+    } else if (currentStep === 3) {
+      if (formData.campaign_goals.length === 0) {
+        toast.error('Select at least one campaign goal')
+        return
+      }
+      if (formData.platform_focus.length === 0) {
+        toast.error('Select at least one target platform')
+        return
+      }
+    }
+    setCurrentStep((prev) => Math.min(prev + 1, 4))
+  }
+  const prevStep = () => setCurrentStep((prev) => Math.max(prev - 1, 1))
 
 
 
@@ -102,9 +129,9 @@ const CampaignSetup = () => {
           
           {/* Progress Bar */}
           <div className="mt-6">
-            <div className="flex items-center justify-between mb-2">
+            <div className="grid grid-cols-4 gap-1 text-center sm:flex sm:items-center sm:justify-between mb-2">
               {['Brand Setup', 'Audience & Tone', 'Goals & Platforms', 'Budget'].map((step, index) => (
-                <div key={index} className={`text-sm font-medium ${
+                <div key={index} className={`text-xs sm:text-sm font-medium truncate ${
                   index + 1 <= currentStep ? 'text-purple-600' : 'text-slate-400'
                 }`}>
                   {step}
@@ -364,14 +391,19 @@ const CampaignSetup = () => {
             </div>
           )}
 
-          <div className="flex justify-between pt-6 mt-6 border-t border-slate-200">
-            <button type="button" onClick={prevStep} disabled={currentStep === 1} className="btn-secondary disabled:opacity-50">
+          <div className="flex flex-col-reverse sm:flex-row justify-between gap-3 pt-6 mt-6 border-t border-slate-200">
+            <button
+              type="button"
+              onClick={prevStep}
+              disabled={currentStep === 1}
+              className="px-6 py-3 rounded-xl border border-slate-300 bg-white text-slate-700 font-semibold hover:bg-slate-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            >
               Previous
             </button>
             {currentStep < 4 ? (
               <button type="button" onClick={nextStep} className="btn-primary">Next</button>
             ) : (
-              <button type="submit" disabled={loading} className="btn-primary">
+              <button type="submit" disabled={loading} className="btn-primary disabled:opacity-50">
                 {loading ? 'Analyzing...' : 'Start AI Discovery'}
               </button>
             )}

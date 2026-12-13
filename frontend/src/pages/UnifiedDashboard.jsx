@@ -1,42 +1,85 @@
 import React, { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell } from 'recharts'
-import { TrendingUp, Users, MessageSquare, Target, Eye, DollarSign, Shield, Bot, Send, Star, Building2, User } from 'lucide-react'
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  LineChart,
+  Line
+} from 'recharts'
+import {
+  TrendingUp,
+  Users,
+  MessageSquare,
+  Target,
+  Eye,
+  DollarSign,
+  Shield,
+  Bot,
+  Star,
+  Building2,
+  User
+} from 'lucide-react'
 import FraudDetector from '../components/AI/FraudDetector'
 import MessageGenerator from '../components/AI/MessageGenerator'
 import ReachCalculator from '../components/AI/ReachCalculator'
+import { apiCall } from '../utils/api'
 
 const UnifiedDashboard = () => {
   const [activeTab, setActiveTab] = useState('overview')
   const [activeTool, setActiveTool] = useState(null)
   const [userType, setUserType] = useState('company')
-  const [data, setData] = useState({})
+  const [data, setData] = useState({
+    company: { campaigns: [], stats: { activeCampaigns: 0, totalReach: 0, collaborations: 0, avgRoi: 0 } },
+    influencer: { collaborations: [], earnings: { thisMonth: 0, total: 0, pending: 0 } },
+    performance: []
+  })
 
   useEffect(() => {
-    // Mock unified data
-    setData({
-      company: {
-        campaigns: [
-          { id: '1', name: 'EcoGlow Summer', status: 'active', budget: 25000, spent: 18500, roi: 4.2, reach: 890000 },
-          { id: '2', name: 'Fitness Gear Pro', status: 'active', budget: 15000, spent: 12200, roi: 3.8, reach: 450000 }
-        ],
-        stats: { activeCampaigns: 2, totalReach: 1340000, collaborations: 13, avgRoi: 4.0 }
-      },
-      influencer: {
-        collaborations: [
-          { id: '1', brand: 'EcoGlow', payment: 2500, status: 'active', progress: 84 },
-          { id: '2', brand: 'FitGear', payment: 1800, status: 'completed', progress: 100 }
-        ],
-        earnings: { thisMonth: 7500, total: 45600, pending: 3200 }
-      },
-      performance: [
-        { day: 'Mon', reach: 120000, engagement: 8500, earnings: 1200 },
-        { day: 'Tue', reach: 135000, engagement: 9200, earnings: 1400 },
-        { day: 'Wed', reach: 145000, engagement: 10100, earnings: 1600 },
-        { day: 'Thu', reach: 158000, engagement: 11200, earnings: 1800 },
-        { day: 'Fri', reach: 162000, engagement: 12000, earnings: 2000 }
-      ]
-    })
+    const loadUnified = async () => {
+      try {
+        const [compStats, compCamps, infStats, infCollabs] = await Promise.all([
+          apiCall('/dashboard/company/stats'),
+          apiCall('/dashboard/company/campaigns'),
+          apiCall('/dashboard/influencer/stats'),
+          apiCall('/dashboard/influencer/collaborations')
+        ])
+
+        setData({
+          company: {
+            campaigns: Array.isArray(compCamps) ? compCamps : [],
+            stats: {
+              activeCampaigns: compStats?.active_campaigns || 0,
+              totalReach: compStats?.total_reach || 0,
+              collaborations: compStats?.total_collaborations || 0,
+              avgRoi: compStats?.avg_roi || 0
+            }
+          },
+          influencer: {
+            collaborations: Array.isArray(infCollabs) ? infCollabs : [],
+            earnings: {
+              thisMonth: infStats?.this_month_earnings || 0,
+              total: infStats?.total_earnings || 0,
+              pending: infStats?.pending_payment || 0
+            }
+          },
+          performance: compCamps?.[0]?.performance || [
+            { day: 'Mon', reach: 120000, engagement: 8500, earnings: 1200 },
+            { day: 'Tue', reach: 135000, engagement: 9200, earnings: 1400 },
+            { day: 'Wed', reach: 145000, engagement: 10100, earnings: 1600 },
+            { day: 'Thu', reach: 158000, engagement: 11200, earnings: 1800 },
+            { day: 'Fri', reach: 162000, engagement: 12000, earnings: 2000 }
+          ]
+        })
+      } catch (err) {
+        console.error('Unified dashboard load error:', err)
+      }
+    }
+    loadUnified()
   }, [])
 
   const tabs = [
@@ -44,7 +87,7 @@ const UnifiedDashboard = () => {
     { id: 'campaigns', label: 'Campaigns', icon: TrendingUp },
     { id: 'collaborations', label: 'Collaborations', icon: Users },
     { id: 'ai-tools', label: 'AI Tools', icon: Bot },
-    { id: 'analytics', label: 'Analytics', icon: BarChart }
+    { id: 'analytics', label: 'Analytics', icon: Eye }
   ]
 
   const aiTools = [
@@ -53,20 +96,13 @@ const UnifiedDashboard = () => {
     { id: 'reach-calculator', name: 'Reach Calculator', icon: TrendingUp, color: 'from-blue-500 to-cyan-500' }
   ]
 
-  const renderTool = () => {
-    switch (activeTool) {
-      case 'fraud-detector': return <FraudDetector onClose={() => setActiveTool(null)} />
-      case 'message-generator': return <MessageGenerator onClose={() => setActiveTool(null)} />
-      case 'reach-calculator': return <ReachCalculator onClose={() => setActiveTool(null)} />
-      default: return null
-    }
-  }
-
   if (activeTool) {
     return (
-      <div className="min-h-screen bg-slate-50 p-6">
+      <div className="min-h-screen bg-slate-50 p-4 sm:p-6">
         <div className="max-w-6xl mx-auto">
-          {renderTool()}
+          {activeTool === 'fraud-detector' && <FraudDetector onClose={() => setActiveTool(null)} />}
+          {activeTool === 'message-generator' && <MessageGenerator onClose={() => setActiveTool(null)} />}
+          {activeTool === 'reach-calculator' && <ReachCalculator onClose={() => setActiveTool(null)} />}
         </div>
       </div>
     )
@@ -74,50 +110,44 @@ const UnifiedDashboard = () => {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      {/* Header */}
-      <div className="bg-white border-b border-slate-200 p-6">
-        <div className="max-w-7xl mx-auto">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-3xl font-bold text-slate-900">ICY Dashboard</h1>
-              <p className="text-slate-600">Complete influencer marketing platform</p>
-            </div>
-            <div className="flex items-center space-x-4">
-              <div className="flex bg-slate-100 rounded-lg p-1">
-                <button
-                  onClick={() => setUserType('company')}
-                  className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${
-                    userType === 'company' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
-                  }`}
-                >
-                  <Building2 className="w-4 h-4 inline mr-2" />
-                  Company
-                </button>
-                <button
-                  onClick={() => setUserType('influencer')}
-                  className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${
-                    userType === 'influencer' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
-                  }`}
-                >
-                  <User className="w-4 h-4 inline mr-2" />
-                  Influencer
-                </button>
-              </div>
-            </div>
+      <div className="bg-white border-b border-slate-200 p-4 sm:p-6">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">Unified Workspace</h1>
+            <p className="text-slate-600 text-sm sm:text-base">Complete MongoDB-backed influencer marketing hub</p>
+          </div>
+          <div className="flex bg-slate-100 rounded-lg p-1 self-start sm:self-auto">
+            <button
+              onClick={() => setUserType('company')}
+              className={`px-3 sm:px-4 py-2 rounded-md text-xs sm:text-sm font-medium transition-all ${
+                userType === 'company' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
+              }`}
+            >
+              <Building2 className="w-4 h-4 inline mr-1.5" />
+              Company
+            </button>
+            <button
+              onClick={() => setUserType('influencer')}
+              className={`px-3 sm:px-4 py-2 rounded-md text-xs sm:text-sm font-medium transition-all ${
+                userType === 'influencer' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
+              }`}
+            >
+              <User className="w-4 h-4 inline mr-1.5" />
+              Influencer
+            </button>
           </div>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto p-6">
-        {/* Navigation Tabs */}
-        <div className="flex space-x-1 bg-slate-100 rounded-lg p-1 mb-8">
-          {tabs.map(tab => {
+      <div className="max-w-7xl mx-auto p-4 sm:p-6">
+        <div className="flex overflow-x-auto space-x-1 bg-slate-100 rounded-xl p-1 mb-8">
+          {tabs.map((tab) => {
             const Icon = tab.icon
             return (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center space-x-2 px-4 py-2 rounded-md text-sm font-medium transition-all ${
+                className={`flex items-center space-x-2 px-4 py-2.5 rounded-lg text-sm font-medium whitespace-nowrap transition-all ${
                   activeTab === tab.id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -128,93 +158,87 @@ const UnifiedDashboard = () => {
           })}
         </div>
 
-        {/* Overview Tab */}
         {activeTab === 'overview' && (
           <div className="space-y-8">
-            {/* Key Metrics */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-              {userType === 'company' ? (
-                <>
-                  <motion.div className="modern-card p-6" whileHover={{ scale: 1.02 }}>
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-slate-600 text-sm">Active Campaigns</p>
-                        <p className="text-2xl font-bold text-slate-900">{data.company?.stats.activeCampaigns}</p>
-                      </div>
-                      <Target className="w-8 h-8 text-purple-600" />
+            {userType === 'company' ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                <motion.div className="modern-card p-6" whileHover={{ scale: 1.02 }}>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-slate-600 text-sm">Active Campaigns</p>
+                      <p className="text-2xl font-bold text-slate-900">{data.company.stats.activeCampaigns}</p>
                     </div>
-                  </motion.div>
-                  <motion.div className="modern-card p-6" whileHover={{ scale: 1.02 }}>
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-slate-600 text-sm">Total Reach</p>
-                        <p className="text-2xl font-bold text-slate-900">{(data.company?.stats.totalReach / 1000000).toFixed(1)}M</p>
-                      </div>
-                      <Eye className="w-8 h-8 text-blue-600" />
+                    <Target className="w-8 h-8 text-purple-600" />
+                  </div>
+                </motion.div>
+                <motion.div className="modern-card p-6" whileHover={{ scale: 1.02 }}>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-slate-600 text-sm">Total Reach</p>
+                      <p className="text-2xl font-bold text-slate-900">
+                        {(data.company.stats.totalReach / 1000000).toFixed(1)}M
+                      </p>
                     </div>
-                  </motion.div>
-                  <motion.div className="modern-card p-6" whileHover={{ scale: 1.02 }}>
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-slate-600 text-sm">Collaborations</p>
-                        <p className="text-2xl font-bold text-slate-900">{data.company?.stats.collaborations}</p>
-                      </div>
-                      <Users className="w-8 h-8 text-green-600" />
+                    <Eye className="w-8 h-8 text-blue-600" />
+                  </div>
+                </motion.div>
+                <motion.div className="modern-card p-6" whileHover={{ scale: 1.02 }}>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-slate-600 text-sm">Collaborations</p>
+                      <p className="text-2xl font-bold text-slate-900">{data.company.stats.collaborations}</p>
                     </div>
-                  </motion.div>
-                  <motion.div className="modern-card p-6" whileHover={{ scale: 1.02 }}>
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-slate-600 text-sm">Avg ROI</p>
-                        <p className="text-2xl font-bold text-slate-900">{data.company?.stats.avgRoi}x</p>
-                      </div>
-                      <TrendingUp className="w-8 h-8 text-orange-600" />
+                    <Users className="w-8 h-8 text-green-600" />
+                  </div>
+                </motion.div>
+                <motion.div className="modern-card p-6" whileHover={{ scale: 1.02 }}>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-slate-600 text-sm">Avg ROI</p>
+                      <p className="text-2xl font-bold text-slate-900">{data.company.stats.avgRoi}x</p>
                     </div>
-                  </motion.div>
-                </>
-              ) : (
-                <>
-                  <motion.div className="modern-card p-6" whileHover={{ scale: 1.02 }}>
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-slate-600 text-sm">This Month</p>
-                        <p className="text-2xl font-bold text-slate-900">${data.influencer?.earnings.thisMonth?.toLocaleString()}</p>
-                      </div>
-                      <DollarSign className="w-8 h-8 text-green-600" />
+                    <TrendingUp className="w-8 h-8 text-orange-600" />
+                  </div>
+                </motion.div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                <motion.div className="modern-card p-6" whileHover={{ scale: 1.02 }}>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-slate-600 text-sm">This Month</p>
+                      <p className="text-2xl font-bold text-slate-900">
+                        ${data.influencer.earnings.thisMonth.toLocaleString()}
+                      </p>
                     </div>
-                  </motion.div>
-                  <motion.div className="modern-card p-6" whileHover={{ scale: 1.02 }}>
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-slate-600 text-sm">Total Earned</p>
-                        <p className="text-2xl font-bold text-slate-900">${data.influencer?.earnings.total?.toLocaleString()}</p>
-                      </div>
-                      <Star className="w-8 h-8 text-yellow-600" />
+                    <DollarSign className="w-8 h-8 text-green-600" />
+                  </div>
+                </motion.div>
+                <motion.div className="modern-card p-6" whileHover={{ scale: 1.02 }}>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-slate-600 text-sm">Total Earned</p>
+                      <p className="text-2xl font-bold text-slate-900">
+                        ${data.influencer.earnings.total.toLocaleString()}
+                      </p>
                     </div>
-                  </motion.div>
-                  <motion.div className="modern-card p-6" whileHover={{ scale: 1.02 }}>
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-slate-600 text-sm">Active Collabs</p>
-                        <p className="text-2xl font-bold text-slate-900">{data.influencer?.collaborations.filter(c => c.status === 'active').length}</p>
-                      </div>
-                      <MessageSquare className="w-8 h-8 text-blue-600" />
+                    <Star className="w-8 h-8 text-yellow-600" />
+                  </div>
+                </motion.div>
+                <motion.div className="modern-card p-6" whileHover={{ scale: 1.02 }}>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-slate-600 text-sm">Pending Payment</p>
+                      <p className="text-2xl font-bold text-slate-900">
+                        ${data.influencer.earnings.pending.toLocaleString()}
+                      </p>
                     </div>
-                  </motion.div>
-                  <motion.div className="modern-card p-6" whileHover={{ scale: 1.02 }}>
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-slate-600 text-sm">Pending</p>
-                        <p className="text-2xl font-bold text-slate-900">${data.influencer?.earnings.pending?.toLocaleString()}</p>
-                      </div>
-                      <Eye className="w-8 h-8 text-orange-600" />
-                    </div>
-                  </motion.div>
-                </>
-              )}
-            </div>
+                    <MessageSquare className="w-8 h-8 text-orange-600" />
+                  </div>
+                </motion.div>
+              </div>
+            )}
 
-            {/* Performance Chart */}
             <div className="modern-card p-6">
               <h2 className="text-xl font-bold text-slate-900 mb-4">Performance Overview</h2>
               <ResponsiveContainer width="100%" height={300}>
@@ -225,153 +249,97 @@ const UnifiedDashboard = () => {
                   <Tooltip />
                   <Line type="monotone" dataKey="reach" stroke="#8b5cf6" strokeWidth={2} />
                   <Line type="monotone" dataKey="engagement" stroke="#06b6d4" strokeWidth={2} />
-                  {userType === 'influencer' && <Line type="monotone" dataKey="earnings" stroke="#10b981" strokeWidth={2} />}
                 </LineChart>
               </ResponsiveContainer>
             </div>
           </div>
         )}
 
-        {/* Campaigns Tab */}
-        {activeTab === 'campaigns' && userType === 'company' && (
-          <div className="space-y-6">
-            <h2 className="text-2xl font-bold text-slate-900">Active Campaigns</h2>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {data.company?.campaigns.map(campaign => (
-                <motion.div key={campaign.id} className="modern-card p-6" whileHover={{ scale: 1.01 }}>
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-lg font-semibold text-slate-900">{campaign.name}</h3>
-                    <span className="px-2 py-1 bg-green-100 text-green-800 rounded text-sm">{campaign.status}</span>
+        {activeTab === 'campaigns' && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {data.company.campaigns.map((camp) => (
+              <div key={camp.id} className="modern-card p-6">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-lg font-bold text-slate-900">{camp.name}</h3>
+                  <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-green-100 text-green-700">
+                    {camp.status}
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-4 text-sm">
+                  <div>
+                    <p className="text-slate-500">Reach</p>
+                    <p className="font-semibold">{(camp.reach / 1000).toFixed(0)}K</p>
                   </div>
-                  <div className="grid grid-cols-3 gap-4 text-sm">
-                    <div>
-                      <p className="text-slate-600">Budget</p>
-                      <p className="font-medium">${(campaign.budget / 1000).toFixed(0)}K</p>
-                    </div>
-                    <div>
-                      <p className="text-slate-600">Spent</p>
-                      <p className="font-medium">${(campaign.spent / 1000).toFixed(0)}K</p>
-                    </div>
-                    <div>
-                      <p className="text-slate-600">ROI</p>
-                      <p className="font-medium">{campaign.roi}x</p>
-                    </div>
+                  <div>
+                    <p className="text-slate-500">ROI</p>
+                    <p className="font-semibold">{camp.roi}x</p>
                   </div>
-                  <div className="mt-4">
-                    <div className="flex justify-between text-xs text-slate-600 mb-1">
-                      <span>Budget Usage</span>
-                      <span>{((campaign.spent / campaign.budget) * 100).toFixed(0)}%</span>
-                    </div>
-                    <div className="w-full bg-slate-200 rounded-full h-2">
-                      <div 
-                        className="bg-blue-600 h-2 rounded-full"
-                        style={{ width: `${(campaign.spent / campaign.budget) * 100}%` }}
-                      ></div>
-                    </div>
+                  <div>
+                    <p className="text-slate-500">Budget</p>
+                    <p className="font-semibold">${(camp.budget / 1000).toFixed(0)}K</p>
                   </div>
-                </motion.div>
-              ))}
-            </div>
+                </div>
+              </div>
+            ))}
           </div>
         )}
 
-        {/* Collaborations Tab */}
-        {activeTab === 'collaborations' && userType === 'influencer' && (
-          <div className="space-y-6">
-            <h2 className="text-2xl font-bold text-slate-900">Active Collaborations</h2>
-            <div className="space-y-4">
-              {data.influencer?.collaborations.map(collab => (
-                <motion.div key={collab.id} className="modern-card p-6" whileHover={{ scale: 1.01 }}>
-                  <div className="flex items-center justify-between mb-4">
-                    <div>
-                      <h3 className="text-lg font-semibold text-slate-900">{collab.brand}</h3>
-                      <p className="text-slate-600">Brand Partnership</p>
-                    </div>
-                    <div className="text-right">
-                      <span className={`px-2 py-1 rounded text-sm ${
-                        collab.status === 'active' ? 'bg-blue-100 text-blue-800' : 'bg-green-100 text-green-800'
-                      }`}>
-                        {collab.status}
-                      </span>
-                      <p className="text-lg font-bold text-slate-900 mt-1">${collab.payment}</p>
-                    </div>
-                  </div>
-                  {collab.status === 'active' && (
-                    <div>
-                      <div className="flex justify-between text-xs text-slate-600 mb-1">
-                        <span>Progress</span>
-                        <span>{collab.progress}%</span>
-                      </div>
-                      <div className="w-full bg-slate-200 rounded-full h-2">
-                        <div 
-                          className="bg-green-600 h-2 rounded-full"
-                          style={{ width: `${collab.progress}%` }}
-                        ></div>
-                      </div>
-                    </div>
-                  )}
-                </motion.div>
-              ))}
-            </div>
+        {activeTab === 'collaborations' && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {data.influencer.collaborations.map((col) => (
+              <div key={col.id} className="modern-card p-6">
+                <div className="flex items-center justify-between mb-2">
+                  <h3 className="text-lg font-bold text-slate-900">{col.brand}</h3>
+                  <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-700">
+                    {col.status}
+                  </span>
+                </div>
+                <p className="text-sm text-slate-600 mb-3">{col.campaign}</p>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-slate-500">Payment:</span>
+                  <span className="font-bold text-slate-900">${col.payment}</span>
+                </div>
+              </div>
+            ))}
           </div>
         )}
 
-        {/* AI Tools Tab */}
         {activeTab === 'ai-tools' && (
-          <div className="space-y-6">
-            <h2 className="text-2xl font-bold text-slate-900">AI-Powered Tools</h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {aiTools.map(tool => {
-                const Icon = tool.icon
-                return (
-                  <motion.div
-                    key={tool.id}
-                    whileHover={{ scale: 1.02 }}
-                    className="modern-card p-6 cursor-pointer"
-                    onClick={() => setActiveTool(tool.id)}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {aiTools.map((tool) => {
+              const Icon = tool.icon
+              return (
+                <motion.div
+                  key={tool.id}
+                  className="modern-card p-6 cursor-pointer"
+                  whileHover={{ scale: 1.02 }}
+                  onClick={() => setActiveTool(tool.id)}
+                >
+                  <div
+                    className={`w-12 h-12 bg-gradient-to-r ${tool.color} rounded-xl flex items-center justify-center mb-4`}
                   >
-                    <div className={`w-12 h-12 bg-gradient-to-r ${tool.color} rounded-xl flex items-center justify-center mb-4`}>
-                      <Icon className="w-6 h-6 text-white" />
-                    </div>
-                    <h3 className="text-lg font-semibold text-slate-900 mb-2">{tool.name}</h3>
-                    <button className="w-full btn-primary">Launch Tool</button>
-                  </motion.div>
-                )
-              })}
-            </div>
+                    <Icon className="w-6 h-6 text-white" />
+                  </div>
+                  <h3 className="text-lg font-semibold text-slate-900 mb-2">{tool.name}</h3>
+                  <p className="text-slate-600 text-sm">Click to open AI tool</p>
+                </motion.div>
+              )
+            })}
           </div>
         )}
 
-        {/* Analytics Tab */}
         {activeTab === 'analytics' && (
-          <div className="space-y-6">
-            <h2 className="text-2xl font-bold text-slate-900">Analytics & Insights</h2>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div className="modern-card p-6">
-                <h3 className="text-lg font-semibold text-slate-900 mb-4">Performance Trends</h3>
-                <ResponsiveContainer width="100%" height={250}>
-                  <BarChart data={data.performance}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="day" />
-                    <YAxis />
-                    <Tooltip />
-                    <Bar dataKey="reach" fill="#8b5cf6" />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-              <div className="modern-card p-6">
-                <h3 className="text-lg font-semibold text-slate-900 mb-4">Engagement Analysis</h3>
-                <ResponsiveContainer width="100%" height={250}>
-                  <LineChart data={data.performance}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="day" />
-                    <YAxis />
-                    <Tooltip />
-                    <Line type="monotone" dataKey="engagement" stroke="#06b6d4" strokeWidth={3} />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
+          <div className="modern-card p-6">
+            <h2 className="text-xl font-bold text-slate-900 mb-4">Campaign Reach Comparison</h2>
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={data.company.campaigns}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="name" />
+                <YAxis />
+                <Tooltip />
+                <Bar dataKey="reach" fill="#8b5cf6" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
           </div>
         )}
       </div>

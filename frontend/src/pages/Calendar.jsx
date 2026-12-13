@@ -157,7 +157,7 @@ const Calendar = () => {
           initial={{ scale: 0.9, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: 0.9, opacity: 0 }}
-          className="bg-white rounded-2xl max-w-md w-full p-6"
+          className="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 max-h-[90vh] overflow-y-auto"
           onClick={(e) => e.stopPropagation()}
         >
           <h3 className="text-2xl font-bold text-slate-900 mb-6">
@@ -188,7 +188,7 @@ const Calendar = () => {
               />
             </div>
             
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-2">Date</label>
                 <input
@@ -327,15 +327,15 @@ const Calendar = () => {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="flex items-center justify-between mb-8"
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8"
         >
           <div>
-            <h1 className="text-4xl font-bold text-slate-900 mb-2">Calendar</h1>
-            <p className="text-xl text-slate-600">Manage your campaigns and events</p>
+            <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 mb-1 sm:mb-2">Calendar</h1>
+            <p className="text-base sm:text-xl text-slate-600">Manage your campaigns and events</p>
           </div>
           <button
             onClick={() => setShowEventModal(true)}
-            className="bg-gradient-to-r from-purple-600 to-pink-600 text-white px-6 py-3 rounded-xl font-semibold hover:from-purple-700 hover:to-pink-700 transition-all flex items-center space-x-2"
+            className="bg-gradient-to-r from-purple-600 to-pink-600 text-white px-5 py-3 rounded-xl font-semibold hover:from-purple-700 hover:to-pink-700 transition-all flex items-center justify-center space-x-2 w-full sm:w-auto"
           >
             <Plus className="w-5 h-5" />
             <span>New Event</span>
@@ -344,9 +344,9 @@ const Calendar = () => {
 
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
           <div className="lg:col-span-3">
-            <div className="bg-white rounded-2xl shadow-lg border border-slate-200 p-6">
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-2xl font-bold text-slate-900">
+            <div className="bg-white rounded-2xl shadow-lg border border-slate-200 p-3 sm:p-6">
+              <div className="flex items-center justify-between mb-4 sm:mb-6">
+                <h2 className="text-lg sm:text-2xl font-bold text-slate-900">
                   {monthNames[currentDate.getMonth()]} {currentDate.getFullYear()}
                 </h2>
                 <div className="flex space-x-2">
@@ -365,9 +365,9 @@ const Calendar = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-7 gap-1 mb-4">
+              <div className="grid grid-cols-7 gap-1 mb-2 sm:mb-4">
                 {dayNames.map(day => (
-                  <div key={day} className="p-3 text-center text-sm font-semibold text-slate-600">
+                  <div key={day} className="p-1.5 sm:p-3 text-center text-xs sm:text-sm font-semibold text-slate-600">
                     {day}
                   </div>
                 ))}
@@ -383,7 +383,7 @@ const Calendar = () => {
                     <motion.div
                       key={index}
                       whileHover={{ scale: day ? 1.02 : 1 }}
-                      className={`min-h-[100px] p-2 border border-slate-200 cursor-pointer transition-all ${
+                      className={`min-h-[60px] sm:min-h-[100px] p-1 sm:p-2 border border-slate-200 cursor-pointer transition-all rounded ${
                         day ? 'hover:bg-slate-50' : ''
                       } ${isToday ? 'bg-purple-50 border-purple-200' : ''} ${
                         isSelected ? 'bg-purple-100 border-purple-300' : ''

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { 
   BarChart3, TrendingUp, Users, MessageSquare, Eye, 
@@ -266,13 +267,13 @@ ${platformData.map(p => `- ${p.name}: ${p.value}%`).join('\n')}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="flex items-center justify-between mb-8"
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8"
         >
           <div>
-            <h1 className="text-4xl font-bold text-slate-900 mb-2">Analytics Dashboard</h1>
-            <p className="text-xl text-slate-600">Track your campaign performance and ROI</p>
+            <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 mb-1 sm:mb-2">Analytics Dashboard</h1>
+            <p className="text-base sm:text-xl text-slate-600">Track your campaign performance and ROI</p>
           </div>
-          <div className="flex space-x-4">
+          <div className="flex flex-wrap gap-3">
             <select
               value={timeRange}
               onChange={(e) => setTimeRange(e.target.value)}
@@ -434,9 +435,9 @@ ${platformData.map(p => `- ${p.name}: ${p.value}%`).join('\n')}
           <ChartCard 
             title="Recent Campaigns"
             actions={
-              <button className="text-purple-600 hover:text-purple-700 text-sm font-medium">
+              <Link to="/company-dashboard" className="text-purple-600 hover:text-purple-700 text-sm font-medium">
                 View All
-              </button>
+              </Link>
             }
           >
             <div className="overflow-x-auto">
@@ -470,9 +471,9 @@ ${platformData.map(p => `- ${p.name}: ${p.value}%`).join('\n')}
           <ChartCard 
             title="Top Performing Influencers"
             actions={
-              <button className="text-purple-600 hover:text-purple-700 text-sm font-medium">
+              <Link to="/search" className="text-purple-600 hover:text-purple-700 text-sm font-medium">
                 View All
-              </button>
+              </Link>
             }
           >
             <div className="space-y-4">
@@ -505,12 +506,12 @@ ${platformData.map(p => `- ${p.name}: ${p.value}%`).join('\n')}
           animate={{ opacity: 1, y: 0 }}
           className="mt-8 bg-white rounded-2xl p-6 shadow-lg border border-slate-200"
         >
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h3 className="text-xl font-bold text-slate-900 mb-2">Export Analytics</h3>
-              <p className="text-slate-600">Download detailed reports for your campaigns</p>
+              <h3 className="text-xl font-bold text-slate-900 mb-1">Export Analytics</h3>
+              <p className="text-slate-600 text-sm sm:text-base">Download detailed reports for your campaigns</p>
             </div>
-            <div className="flex space-x-3">
+            <div className="flex flex-wrap gap-3">
               <button 
                 onClick={downloadCSV}
                 className="bg-slate-100 text-slate-700 px-4 py-2 rounded-lg font-semibold hover:bg-slate-200 transition-colors flex items-center space-x-2"

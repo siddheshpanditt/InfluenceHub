@@ -4,7 +4,7 @@ import { motion } from 'framer-motion'
 import { Rocket, Users, TrendingUp, Star, BarChart3, MessageSquare, Plus, Eye, Instagram, Youtube } from 'lucide-react'
 import { useCampaign } from '../contexts/CampaignContext'
 import { useAuth } from '../contexts/AuthContext'
-import { formatNumber } from '../utils/api'
+import { apiCall, formatNumber } from '../utils/api'
 import FeatureShowcase from '../components/UI/FeatureShowcase'
 import DemoSection from '../components/UI/DemoSection'
 
@@ -31,20 +31,40 @@ const Home = () => {
 
   useEffect(() => {
     if (isAuthenticated) {
-      const mockInfluencers = [
-        { username: 'beauty_guru', platform: 'instagram', followers: 85000, engagement_rate: 4.2, brand_fit_score: 92 },
-        { username: 'lifestyle_queen', platform: 'youtube', followers: 120000, engagement_rate: 3.8, brand_fit_score: 88 },
-        { username: 'wellness_coach', platform: 'instagram', followers: 67000, engagement_rate: 5.1, brand_fit_score: 95 }
-      ]
-      setLiveInfluencers(mockInfluencers)
-      setLoadingInfluencers(false)
+      setLoadingInfluencers(true)
+      apiCall('/influencers')
+        .then((res) => {
+          if (res?.data) {
+            setLiveInfluencers(res.data.slice(0, 3))
+          }
+        })
+        .catch(() => {})
+        .finally(() => setLoadingInfluencers(false))
     }
   }, [isAuthenticated])
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen theme-gradient overflow-hidden">
-        <div className="container mx-auto px-4 py-16">
+      <div className="min-h-screen theme-gradient overflow-x-hidden">
+        <header className="sticky top-0 z-40 bg-slate-950/30 backdrop-blur-md border-b border-white/10">
+          <div className="container mx-auto max-w-7xl px-4 sm:px-6 h-16 flex items-center justify-between">
+            <Link to="/" className="flex items-center space-x-2.5">
+              <div className="w-9 h-9 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-xl flex items-center justify-center shadow-md">
+                <Rocket className="w-5 h-5 text-white" />
+              </div>
+              <span className="text-xl font-bold text-white">InfluenceHub</span>
+            </Link>
+            <div className="flex items-center space-x-3">
+              <Link to="/login" className="text-white/90 hover:text-white text-sm font-medium px-3 py-2 rounded-lg hover:bg-white/10 transition-colors">
+                Sign In
+              </Link>
+              <Link to="/register" className="bg-white text-purple-700 hover:bg-purple-50 text-sm font-semibold px-4 py-2 rounded-lg shadow-sm transition-colors">
+                Get Started
+              </Link>
+            </div>
+          </div>
+        </header>
+        <div className="container mx-auto max-w-7xl px-4 sm:px-6 py-12 sm:py-16">
           <motion.div 
             initial={{ opacity: 0, y: 50 }}
             animate={{ opacity: 1, y: 0 }}
@@ -63,7 +83,7 @@ const Home = () => {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.5 }}
-              className="text-5xl md:text-7xl font-bold text-white mb-6 text-glow"
+              className="text-4xl sm:text-5xl md:text-7xl font-bold text-white mb-6 text-glow break-words"
             >
               InfluenceHub
             </motion.h1>
@@ -71,7 +91,7 @@ const Home = () => {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.6 }}
-              className="text-2xl font-semibold text-purple-200 mb-4"
+              className="text-lg sm:text-2xl font-semibold text-purple-200 mb-4"
             >
               AI-Powered Influencer Marketing Platform
             </motion.div>
@@ -79,7 +99,7 @@ const Home = () => {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.7 }}
-              className="text-xl text-white/90 mb-8 max-w-3xl mx-auto leading-relaxed"
+              className="text-base sm:text-xl text-white/90 mb-8 max-w-3xl mx-auto leading-relaxed"
             >
               Transform your influencer marketing with AI-powered discovery, fraud detection, and personalized outreach. 
               Find authentic influencers, analyze brand fit with 94% accuracy, and automate campaigns that drive real results.
@@ -263,7 +283,7 @@ const Home = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {liveInfluencers.map((influencer, index) => (
                 <div key={index} className="bg-gradient-to-r from-white to-slate-50 border border-slate-200 rounded-xl p-4 hover:shadow-lg transition-all duration-300">
-                  <div className="flex items-center space-x-3 mb-3">{influencer.platform === 'instagram' ? <Instagram className="w-5 h-5 text-pink-600" /> : <Youtube className="w-5 h-5 text-red-600" />}<span className="font-semibold text-slate-900">{influencer.username}</span></div>
+                  <div className="flex items-center space-x-3 mb-3">{influencer.platform === 'instagram' ? <Instagram className="w-5 h-5 text-pink-600" /> : <Youtube className="w-5 h-5 text-red-600" />}<span className="font-semibold text-slate-900">{influencer.name || influencer.handle || influencer.username}</span></div>
                   <div className="space-y-2 text-sm text-slate-600"><div className="flex justify-between"><span>Followers:</span><span className="font-medium">{formatNumber(influencer.followers)}</span></div><div className="flex justify-between"><span>Engagement:</span><span className="font-medium">{influencer.engagement_rate}%</span></div><div className="flex justify-between"><span>Brand Fit:</span><span className="font-medium text-green-600">{influencer.brand_fit_score}%</span></div></div>
                 </div>
               ))}
