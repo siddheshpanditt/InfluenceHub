@@ -1,4 +1,6 @@
 from datetime import datetime, timezone
+import json
+import pathlib
 from typing import Any, Optional
 
 from fastapi import HTTPException, status
@@ -6,6 +8,18 @@ from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorDatabase
 
 from .config import settings
 from .services.live_creators import VERIFIED_CREATORS
+
+_MULTIPLATFORM_PATH = pathlib.Path(__file__).resolve().parent / "data" / "verified_multiplatform_creators.json"
+
+
+def _load_multiplatform_creators() -> list:
+    if not _MULTIPLATFORM_PATH.exists():
+        return []
+    try:
+        data = json.loads(_MULTIPLATFORM_PATH.read_text(encoding="utf-8"))
+        return data if isinstance(data, list) else []
+    except Exception:
+        return []
 
 
 class DatabaseManager:
@@ -205,23 +219,66 @@ async def seed_database(db: Any) -> None:
     if await db["marketplace_brands"].count_documents({}) == 0:
         await db["marketplace_brands"].insert_many([dict(lb) for lb in legacy_brands])
 
-    # Upsert verified original creators without overwriting fresher live-synced metrics
+    # Fast idempotent seed + enrichment for 1,400+ verified multi-platform creators
+    existing_inf_ids = set(await db["influencers"].distinct("id"))
+    existing_port_ids = set(await db["portfolios"].distinct("id"))
+
+    all_registry_docs = []
+    seen_batch_ids = set()
+    wd_by_id = {c["id"]: c for c in _load_multiplatform_creators() if c.get("id")}
+
     for raw_inf in VERIFIED_CREATORS:
         doc = dict(raw_inf)
+        wd_match = wd_by_id.get(doc["id"])
+        if wd_match:
+            merged_links = {**(wd_match.get("social_links") or {}), **(doc.get("social_links") or {})}
+            merged_plats = list(dict.fromkeys((doc.get("platforms") or [doc.get("platform", "youtube")]) + (wd_match.get("platforms") or [])))
+            doc["social_links"] = merged_links
+            doc["platforms"] = merged_plats
+            for hk in ("instagram_handle", "twitter_handle", "facebook_handle", "snapchat_handle"):
+                if wd_match.get(hk) and not doc.get(hk):
+                    doc[hk] = wd_match[hk]
         doc.setdefault("audience_demographics", {"age": {"18-24": 38, "25-34": 46, "35-44": 16}, "gender": {"male": 58, "female": 42}})
         doc.setdefault("recent_posts", [])
         doc.setdefault("pricing_is_estimate", True)
-        await db["influencers"].update_one(
-            {"id": doc["id"]},
-            {"$setOnInsert": doc},
-            upsert=True,
-        )
-        portfolio_doc = _build_portfolio_from_creator(doc)
-        await db["portfolios"].update_one(
-            {"id": portfolio_doc["id"]},
-            {"$setOnInsert": portfolio_doc},
-            upsert=True,
-        )
+        if doc["id"] not in seen_batch_ids:
+            all_registry_docs.append(doc)
+            seen_batch_ids.add(doc["id"])
+
+    for wd_doc in wd_by_id.values():
+        if wd_doc["id"] in seen_batch_ids:
+            continue
+        doc = dict(wd_doc)
+        doc.setdefault("audience_demographics", {"age": {"18-24": 40, "25-34": 44, "35-44": 16}, "gender": {"male": 52, "female": 48}})
+        doc.setdefault("recent_posts", [])
+        doc.setdefault("pricing_is_estimate", True)
+        all_registry_docs.append(doc)
+        seen_batch_ids.add(doc["id"])
+
+    # Enrich existing verified creators with any newly added cross-platform social handles (X, FB, Snapchat)
+    for raw_inf in VERIFIED_CREATORS:
+        wd_match = wd_by_id.get(raw_inf["id"])
+        if raw_inf["id"] in existing_inf_ids and wd_match:
+            await db["influencers"].update_one(
+                {"id": raw_inf["id"]},
+                {
+                    "$addToSet": {"platforms": {"$each": wd_match.get("platforms", [])}},
+                    "$set": {
+                        **({f"social_links.{k}": v for k, v in (wd_match.get("social_links") or {}).items() if k in ("twitter", "facebook", "snapchat")}),
+                        **({hk: wd_match[hk] for hk in ("twitter_handle", "facebook_handle", "snapchat_handle") if wd_match.get(hk)}),
+                    },
+                },
+            )
+
+    new_influencers = [d for d in all_registry_docs if d["id"] not in existing_inf_ids]
+    new_portfolios = [_build_portfolio_from_creator(d) for d in all_registry_docs if d["id"] not in existing_port_ids]
+
+    if new_influencers:
+        for i in range(0, len(new_influencers), 500):
+            await db["influencers"].insert_many(new_influencers[i : i + 500], ordered=False)
+    if new_portfolios:
+        for i in range(0, len(new_portfolios), 500):
+            await db["portfolios"].insert_many(new_portfolios[i : i + 500], ordered=False)
 
     # Ensure useful default social listening keywords exist once
     if await db["social_listening"].count_documents({}) == 0:

@@ -1,6 +1,7 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
 import { Github, Instagram, Linkedin, Code2, Sparkles, Compass, FileText } from 'lucide-react'
+import BrandLogo from '../BrandLogo'
 
 const XIcon = ({ className = 'w-4 h-4' }) => (
   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
@@ -48,9 +49,7 @@ const Footer = () => {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           <div className="md:col-span-2 space-y-4">
             <div className="flex items-center space-x-2.5">
-              <div className="w-8 h-8 rounded-lg bg-[#111214] text-[#F7F6F2] flex items-center justify-center font-mono font-bold text-xs">
-                IH
-              </div>
+              <BrandLogo size={34} />
               <span className="text-lg font-bold tracking-tight text-[#111214]">InfluenceHub</span>
               <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-[#F7F6F2] border border-[#E5E0D8] text-zinc-600">
                 INDIA // ₹ INR

@@ -117,6 +117,11 @@ def _score_creator(inf: Dict[str, Any], req: RecommendationRequest) -> Dict[str,
         "social_links": inf.get("social_links", {}),
         "platforms": inf.get("platforms") or [inf.get("platform", "youtube")],
         "instagram_handle": inf.get("instagram_handle"),
+        "twitter_handle": inf.get("twitter_handle"),
+        "facebook_handle": inf.get("facebook_handle"),
+        "snapchat_handle": inf.get("snapchat_handle"),
+        "followers_is_estimate": inf.get("followers_is_estimate", False),
+        "sitelinks": inf.get("sitelinks"),
         "contact_email": inf.get("contact_email"),
         "recent_posts": inf.get("recent_posts", []),
         "last_synced_at": inf.get("last_synced_at"),
@@ -147,18 +152,23 @@ async def search_influencers(
 
     if platform and platform.lower() != "all":
         plat = platform.strip().lower()
-        if plat == "instagram":
-            query["$and"] = query.get("$and", []) + [
-                {
-                    "$or": [
-                        {"platform": {"$regex": "^instagram$", "$options": "i"}},
-                        {"platforms": "instagram"},
-                        {"social_links.instagram": {"$exists": True, "$ne": None, "$ne": ""}},
-                    ]
-                }
-            ]
-        else:
-            query["platform"] = {"$regex": f"^{plat}$", "$options": "i"}
+        if plat in ("x", "twitter"):
+            plat = "twitter"
+        elif plat in ("fb", "meta", "facebook"):
+            plat = "facebook"
+        elif plat in ("snap", "snapchat"):
+            plat = "snapchat"
+        elif plat in ("ig", "instagram"):
+            plat = "instagram"
+        query["$and"] = query.get("$and", []) + [
+            {
+                "$or": [
+                    {"platform": {"$regex": f"^{plat}$", "$options": "i"}},
+                    {"platforms": plat},
+                    {f"social_links.{plat}": {"$exists": True, "$ne": None, "$ne": ""}},
+                ]
+            }
+        ]
     if niche and niche.lower() != "all":
         query["niche"] = {"$regex": niche.strip(), "$options": "i"}
     if country and country.lower() != "all":

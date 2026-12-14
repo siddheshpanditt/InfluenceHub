@@ -155,7 +155,9 @@ async def get_analytics_overview():
     """Aggregate platform analytics overview dynamically from MongoDB."""
     db = await get_db()
     campaigns = await db["campaigns"].find({}, {"_id": 0}).to_list(length=200)
-    influencers = await db["influencers"].find({}, {"_id": 0}).to_list(length=200)
+    influencers = await db["influencers"].find(
+        {}, {"_id": 0, "name": 1, "followers": 1, "engagement_rate": 1, "platform": 1, "platforms": 1}
+    ).to_list(length=2000)
     sent_messages = await db["messages"].count_documents({"status": "sent"})
 
     total_reach = sum(c.get("reach", 0) for c in campaigns) or 125000
@@ -193,24 +195,34 @@ async def get_analytics_overview():
 
     platform_counts: Dict[str, int] = {}
     for inf in influencers:
-        p = inf.get("platform", "instagram").capitalize()
-        platform_counts[p] = platform_counts.get(p, 0) + 1
+        plats = inf.get("platforms") or [inf.get("platform", "instagram")]
+        for raw_p in plats:
+            p = str(raw_p).capitalize()
+            platform_counts[p] = platform_counts.get(p, 0) + 1
     total_inf = sum(platform_counts.values()) or 1
     colors = {
         "Instagram": "#E1306C",
         "Youtube": "#FF0000",
+        "Twitter": "#111214",
+        "Facebook": "#1877F2",
+        "Snapchat": "#EAB308",
         "Tiktok": "#000000",
-        "Twitter": "#1DA1F2",
         "Linkedin": "#0A66C2",
         "Twitch": "#9146FF",
     }
     platform_distribution = [
         {
-            "name": "YouTube" if k == "Youtube" else ("TikTok" if k == "Tiktok" else ("LinkedIn" if k == "Linkedin" else k)),
+            "name": (
+                "YouTube" if k == "Youtube"
+                else ("X / Twitter" if k == "Twitter"
+                else ("TikTok" if k == "Tiktok"
+                else ("LinkedIn" if k == "Linkedin" else k)))
+            ),
             "value": round((v / total_inf) * 100),
             "color": colors.get(k, "#6366f1"),
         }
         for k, v in platform_counts.items()
+        if round((v / total_inf) * 100) > 0
     ]
 
     return {

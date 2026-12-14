@@ -45,6 +45,8 @@ const InfluencerSearch = () => {
   })
   const [aiMode, setAiMode] = useState(false)
   const [influencers, setInfluencers] = useState([])
+  const [totalCount, setTotalCount] = useState(0)
+  const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(false)
   const [selectedInfluencer, setSelectedInfluencer] = useState(null)
   const [inspectCreator, setInspectCreator] = useState(null)
@@ -65,10 +67,10 @@ const InfluencerSearch = () => {
   const [lookingUp, setLookingUp] = useState(false)
 
   useEffect(() => {
-    if (!aiMode) searchInfluencers()
+    if (!aiMode) searchInfluencers(1)
   }, [filters, sortBy])
 
-  const searchInfluencers = async () => {
+  const searchInfluencers = async (targetPage = page) => {
     setLoading(true)
     try {
       const params = new URLSearchParams()
@@ -85,12 +87,18 @@ const InfluencerSearch = () => {
         params.append('q', searchTerm.trim())
         params.append('live_search', 'true')
       }
+      params.append('page', String(targetPage))
+      params.append('limit', '24')
 
       const data = await apiCall(`/influencers?${params.toString()}`)
       if (data.success) {
         if (data.live_discovered > 0) {
           toast.success(`Found ${data.live_discovered} live creators from YouTube and saved to MongoDB!`)
         }
+        if (data.pagination?.total !== undefined) {
+          setTotalCount(data.pagination.total)
+        }
+        setPage(targetPage)
         const sorted = [...data.data].sort((a, b) => {
           if (sortBy === 'followers') return b.followers - a.followers
           if (sortBy === 'engagement_rate') return b.engagement_rate - a.engagement_rate
@@ -325,6 +333,17 @@ const InfluencerSearch = () => {
               </p>
             )}
             <div className="flex flex-wrap gap-1.5 my-1.5">
+              {(influencer.social_links?.youtube || influencer.platform === 'youtube') && (
+                <a
+                  href={influencer.social_links?.youtube || influencer.official_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-red-50 border border-red-200 text-[10px] font-semibold text-red-700 hover:bg-red-100"
+                >
+                  <Youtube className="w-3 h-3" />
+                  <span>YT</span>
+                </a>
+              )}
               {(influencer.social_links?.instagram || influencer.instagram_handle) && (
                 <a
                   href={influencer.social_links?.instagram || `https://www.instagram.com/${influencer.instagram_handle}/`}
@@ -333,8 +352,37 @@ const InfluencerSearch = () => {
                   className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-pink-50 border border-pink-200 text-[10px] font-semibold text-pink-700 hover:bg-pink-100"
                 >
                   <Instagram className="w-3 h-3" />
-                  <span>Instagram</span>
-                  <ExternalLink className="w-2.5 h-2.5" />
+                  <span>IG</span>
+                </a>
+              )}
+              {(influencer.social_links?.twitter || influencer.twitter_handle) && (
+                <a
+                  href={influencer.social_links?.twitter || `https://x.com/${influencer.twitter_handle}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-zinc-100 border border-zinc-300 text-[10px] font-semibold text-zinc-900 hover:bg-zinc-200"
+                >
+                  <span>𝕏</span>
+                </a>
+              )}
+              {(influencer.social_links?.facebook || influencer.facebook_handle) && (
+                <a
+                  href={influencer.social_links?.facebook || `https://www.facebook.com/${influencer.facebook_handle}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 border border-blue-200 text-[10px] font-semibold text-blue-700 hover:bg-blue-100"
+                >
+                  <span>FB</span>
+                </a>
+              )}
+              {(influencer.social_links?.snapchat || influencer.snapchat_handle) && (
+                <a
+                  href={influencer.social_links?.snapchat || `https://www.snapchat.com/add/${influencer.snapchat_handle}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-yellow-50 border border-yellow-300 text-[10px] font-semibold text-yellow-800 hover:bg-yellow-100"
+                >
+                  <span>Snap</span>
                 </a>
               )}
               {influencer.contact_email && (
@@ -581,9 +629,12 @@ const InfluencerSearch = () => {
                     onChange={(e) => setFilters((p) => ({ ...p, platform: e.target.value }))}
                     className="input-field py-2 text-sm"
                   >
-                    <option value="all">All Platforms</option>
-                    <option value="instagram">Instagram</option>
+                    <option value="all">All Platforms (1,450+)</option>
                     <option value="youtube">YouTube</option>
+                    <option value="instagram">Instagram</option>
+                    <option value="twitter">X (Twitter)</option>
+                    <option value="facebook">Facebook (Meta)</option>
+                    <option value="snapchat">Snapchat</option>
                     <option value="tiktok">TikTok</option>
                     <option value="linkedin">LinkedIn</option>
                   </select>
@@ -641,7 +692,7 @@ const InfluencerSearch = () => {
           <div className="lg:w-3/4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
               <span className="text-sm text-slate-600">
-                {filteredInfluencers.length} creators shown {aiMode ? '(AI Ranked)' : ''}
+                {filteredInfluencers.length} shown {totalCount > 0 ? `of ${totalCount.toLocaleString('en-IN')} verified creators` : ''} {aiMode ? '(AI Ranked)' : ''}
               </span>
               <div className="flex items-center space-x-2">
                 <span className="text-xs text-slate-600">Sort:</span>
@@ -664,11 +715,36 @@ const InfluencerSearch = () => {
                 ))}
               </div>
             ) : (
-              <motion.div layout className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {filteredInfluencers.map((inf) => (
-                  <InfluencerCard key={inf.id} influencer={inf} />
-                ))}
-              </motion.div>
+              <>
+                <motion.div layout className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {filteredInfluencers.map((inf) => (
+                    <InfluencerCard key={inf.id} influencer={inf} />
+                  ))}
+                </motion.div>
+                {!aiMode && totalCount > 24 && (
+                  <div className="flex items-center justify-between gap-4 mt-8 pt-6 border-t border-slate-200">
+                    <button
+                      type="button"
+                      disabled={page <= 1}
+                      onClick={() => searchInfluencers(page - 1)}
+                      className="px-4 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      Previous Page
+                    </button>
+                    <span className="text-xs sm:text-sm text-slate-600 font-medium tabular-nums">
+                      Page {page} of {Math.max(1, Math.ceil(totalCount / 24))} • {totalCount.toLocaleString('en-IN')} Total Creators
+                    </span>
+                    <button
+                      type="button"
+                      disabled={page >= Math.ceil(totalCount / 24)}
+                      onClick={() => searchInfluencers(page + 1)}
+                      className="px-4 py-2 rounded-xl bg-zinc-950 text-white text-xs sm:text-sm font-semibold hover:bg-zinc-800 disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      Next Page
+                    </button>
+                  </div>
+                )}
+              </>
             )}
           </div>
         </div>

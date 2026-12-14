@@ -35,9 +35,17 @@ async def test_health_and_seeded_collections():
         data = res.json()
         assert data["status"] == "healthy"
         assert data["database"] == "connected"
-        assert data["collections"]["influencers"] == 18
-        assert data["collections"]["portfolios"] == 18
+        assert data["collections"]["influencers"] >= 1000
+        assert data["collections"]["portfolios"] >= 1000
         assert data["collections"]["users"] >= 0
+
+        # Verify multi-platform filter coverage across 1,000+ dataset
+        for plat in ("youtube", "instagram", "twitter", "facebook", "snapchat"):
+            p_res = await client.get(f"/api/influencers?platform={plat}&limit=5")
+            assert p_res.status_code == 200
+            p_body = p_res.json()
+            assert p_body["pagination"]["total"] > 0
+            assert len(p_body["data"]) > 0
 
 
 @pytest.mark.anyio

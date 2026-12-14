@@ -31,6 +31,7 @@ import {
 import { useAuth } from '../../contexts/AuthContext'
 import { apiCall, API_BASE_URL } from '../../utils/api'
 import CommandPalette from '../ds/CommandPalette'
+import BrandLogo from '../BrandLogo'
 
 const AppShell = ({ children }) => {
   const location = useLocation()
@@ -172,9 +173,7 @@ const AppShell = ({ children }) => {
           onClick={() => isMobile && setMobileOpen(false)}
           className="flex items-center space-x-2.5 min-w-0"
         >
-          <div className="w-8 h-8 rounded-lg bg-zinc-950 text-white flex items-center justify-center font-bold text-sm shrink-0">
-            IH
-          </div>
+          <BrandLogo size={32} />
           {(!collapsed || isMobile) && (
             <span className="font-semibold text-zinc-950 tracking-tight truncate">InfluenceHub</span>
           )}

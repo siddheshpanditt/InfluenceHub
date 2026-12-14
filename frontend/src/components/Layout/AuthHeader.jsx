@@ -1,6 +1,7 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
+import BrandLogo from '../BrandLogo'
 
 const AuthHeader = ({ rightLinkTo = '/register', rightLinkLabel = 'Create Account' }) => {
   return (
@@ -8,9 +9,7 @@ const AuthHeader = ({ rightLinkTo = '/register', rightLinkLabel = 'Create Accoun
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <Link to="/" className="flex items-center gap-2.5 shrink-0">
-            <div className="w-8 h-8 rounded-lg bg-zinc-950 text-white flex items-center justify-center font-bold text-xs">
-              IH
-            </div>
+            <BrandLogo size={32} />
             <span className="font-semibold text-base tracking-tight text-zinc-950">
               InfluenceHub
             </span>
