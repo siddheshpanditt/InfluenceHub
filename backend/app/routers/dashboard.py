@@ -176,8 +176,10 @@ async def get_analytics_overview():
         for c in campaigns[:6]
     ]
 
+    eligible_creators = [c for c in influencers if int(c.get("followers", 0) or 0) >= 10000]
+    pool = eligible_creators if len(eligible_creators) >= 5 else influencers
     sorted_creators = sorted(
-        influencers, key=lambda x: float(x.get("engagement_rate", 0) or 0), reverse=True
+        pool, key=lambda x: float(x.get("engagement_rate", 0) or 0), reverse=True
     )[:5]
     top_creators = [
         {

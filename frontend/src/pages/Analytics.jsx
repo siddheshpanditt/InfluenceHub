@@ -490,7 +490,12 @@ ${platformData.map(p => `- ${p.name}: ${p.value}%`).join('\n')}
                     <div>
                       <p className="font-semibold text-slate-900">{influencer.name}</p>
                       <p className="text-sm text-slate-600">
-                        {(influencer.followers / 1000).toFixed(0)}K followers
+                        {influencer.followers >= 1000000
+                          ? `${(influencer.followers / 1000000).toFixed(1)}M`
+                          : influencer.followers >= 1000
+                          ? `${(influencer.followers / 1000).toFixed(0)}K`
+                          : influencer.followers.toLocaleString('en-IN')}{' '}
+                        followers
                       </p>
                     </div>
                   </div>
