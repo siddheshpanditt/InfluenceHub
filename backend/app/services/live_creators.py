@@ -682,6 +682,8 @@ async def sync_creators_with_live_feeds(db: Any, limit: int = 18) -> Dict[str, A
                                 }
                                 for p in live["recent_posts"]
                             ],
+                            "recent_work_count": len(live["recent_posts"]),
+                            "data_source": "youtube_public_live_feed",
                         }
                     },
                 )
