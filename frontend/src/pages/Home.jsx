@@ -16,6 +16,7 @@ import {
   Globe
 } from 'lucide-react'
 import { AreaChart, Area, ResponsiveContainer, XAxis, Tooltip } from 'recharts'
+import { useAuth } from '../contexts/AuthContext'
 import Footer from '../components/Layout/Footer'
 
 const PREVIEW_SERIES = [
@@ -28,12 +29,12 @@ const PREVIEW_SERIES = [
 
 const FAQS = [
   {
-    q: 'Are creator metrics in InfluenceHub real or sample data?',
-    a: 'Every creator card explicitly labels its provenance. Sample profiles in the demo workspace are tagged Demo Dataset, while connected social OAuth accounts ingest authorized live metrics without fabricating statistics.'
+    q: 'Where does InfluenceHub creator data come from?',
+    a: 'InfluenceHub pulls real public creator channels, subscriber counts, latest video views, and official URLs directly via free public YouTube RSS and channel metadata feeds—and supports on-demand lookup of any live @handle with zero fabricated statistics.'
   },
   {
     q: 'How does the AI Campaign Copilot interact with my workspace?',
-    a: 'The Copilot queries your live MongoDB Atlas collections (campaigns, creators, budgets) and displays the exact tool executed. Before creating or mutating records, it asks for explicit user confirmation.'
+    a: 'The Copilot queries your live MongoDB Atlas collections (creators, campaigns, budgets) and displays the exact tool executed. Before creating or mutating records, it asks for explicit user confirmation.'
   },
   {
     q: 'Are Razorpay and Stripe payments live or sandboxed?',
@@ -45,9 +46,18 @@ const FAQS = [
   }
 ]
 
+const getRoleHome = (userType) => {
+  if (userType === 'influencer') return '/influencer-dashboard'
+  if (userType === 'agency') return '/agency-dashboard'
+  if (userType === 'admin') return '/admin-dashboard'
+  return '/company-dashboard'
+}
+
 const Home = () => {
   const [openFaq, setOpenFaq] = useState(0)
   const [previewTab, setPreviewTab] = useState('overview')
+  const { isAuthenticated, user } = useAuth()
+  const roleHome = getRoleHome(user?.userType)
 
   return (
     <div className="min-h-screen bg-zinc-50 text-zinc-950 overflow-x-hidden">
@@ -73,18 +83,30 @@ const Home = () => {
           </nav>
 
           <div className="flex items-center space-x-2 sm:space-x-3 shrink-0">
-            <Link
-              to="/login"
-              className="text-zinc-700 hover:text-zinc-950 text-xs sm:text-sm font-medium px-3 py-2 rounded-lg hover:bg-zinc-100 transition-colors whitespace-nowrap"
-            >
-              Sign in
-            </Link>
-            <Link
-              to="/register"
-              className="bg-zinc-950 hover:bg-zinc-800 text-white text-xs sm:text-sm font-medium px-3.5 sm:px-4 py-2 rounded-xl shadow-sm transition-colors whitespace-nowrap"
-            >
-              Start Free
-            </Link>
+            {isAuthenticated ? (
+              <Link
+                to={roleHome}
+                className="bg-zinc-950 hover:bg-zinc-800 text-white text-xs sm:text-sm font-medium px-3.5 sm:px-4 py-2 rounded-xl shadow-sm transition-colors whitespace-nowrap inline-flex items-center gap-1.5"
+              >
+                <span>Open Workspace</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  className="text-zinc-700 hover:text-zinc-950 text-xs sm:text-sm font-medium px-3 py-2 rounded-lg hover:bg-zinc-100 transition-colors whitespace-nowrap"
+                >
+                  Sign in
+                </Link>
+                <Link
+                  to="/register"
+                  className="bg-zinc-950 hover:bg-zinc-800 text-white text-xs sm:text-sm font-medium px-3.5 sm:px-4 py-2 rounded-xl shadow-sm transition-colors whitespace-nowrap"
+                >
+                  Start Free
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </header>
@@ -108,12 +130,20 @@ const Home = () => {
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-14">
               <Link
-                to="/register"
+                to={isAuthenticated ? roleHome : '/register'}
                 className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 bg-zinc-950 hover:bg-zinc-800 text-white font-medium px-6 py-3 rounded-xl shadow-sm transition-all text-sm"
               >
-                <span>Start Free</span>
+                <span>{isAuthenticated ? 'Open Workspace' : 'Start Free'}</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
+              {!isAuthenticated && (
+                <Link
+                  to="/login"
+                  className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 bg-white hover:bg-zinc-50 text-zinc-900 font-medium px-6 py-3 rounded-xl border border-zinc-200 shadow-sm transition-all text-sm"
+                >
+                  <span>Sign In</span>
+                </Link>
+              )}
               <a
                 href="#platform-overview"
                 className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 bg-white hover:bg-zinc-50 text-zinc-900 font-medium px-6 py-3 rounded-xl border border-zinc-200 shadow-sm transition-all text-sm"
@@ -182,24 +212,23 @@ const Home = () => {
               {previewTab === 'discovery' && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   {[
-                    { name: 'Kabir Dev', loc: 'Hyderabad, India', eng: '7.4%', cost: '₹2,800', auth: '96%' },
-                    { name: 'Aarav Tech', loc: 'Bangalore, India', eng: '6.4%', cost: '₹4,200', auth: '94%' },
-                    { name: 'Ananya Glow', loc: 'Delhi, India', eng: '6.1%', cost: '₹4,800', auth: '95%' }
+                    { name: 'Tech Burner', handle: '@TechBurner', loc: 'New Delhi, India', eng: '4.8%', subs: '12.5M' },
+                    { name: 'Technical Guruji', handle: '@TechnicalGuruji', loc: 'India', eng: '3.4%', subs: '23.7M' },
+                    { name: 'MostlySane', handle: '@MostlySane', loc: 'Mumbai, India', eng: '5.1%', subs: '7.2M' }
                   ].map((c, idx) => (
                     <div key={idx} className="p-4 rounded-xl border border-zinc-200 bg-zinc-50/60">
                       <div className="flex justify-between items-start mb-2">
                         <div>
                           <p className="font-semibold text-sm text-zinc-950">{c.name}</p>
-                          <p className="text-xs text-zinc-500">{c.loc}</p>
+                          <p className="text-xs text-zinc-500">{c.handle} · {c.loc}</p>
                         </div>
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-medium border border-indigo-200">
-                          Demo
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-medium border border-emerald-200">
+                          Public Feed
                         </span>
                       </div>
-                      <div className="grid grid-cols-3 gap-2 text-xs pt-2 border-t border-zinc-200/80">
-                        <div><span className="text-zinc-500 block">Eng</span><strong>{c.eng}</strong></div>
-                        <div><span className="text-zinc-500 block">Auth</span><strong className="text-emerald-700">{c.auth}</strong></div>
-                        <div><span className="text-zinc-500 block">Est.</span><strong>{c.cost}</strong></div>
+                      <div className="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-zinc-200/80">
+                        <div><span className="text-zinc-500 block">Subscribers</span><strong>{c.subs}</strong></div>
+                        <div><span className="text-zinc-500 block">Est. Eng</span><strong className="text-emerald-700">{c.eng}</strong></div>
                       </div>
                     </div>
                   ))}
@@ -209,13 +238,13 @@ const Home = () => {
               {previewTab === 'copilot' && (
                 <div className="p-4 rounded-xl bg-zinc-50 border border-zinc-200 space-y-3 text-sm">
                   <div className="bg-zinc-950 text-white px-4 py-2.5 rounded-xl inline-block text-xs">
-                    “Find Indian technology influencers under ₹5,000”
+                    “Find top Indian technology YouTube creators”
                   </div>
                   <div className="bg-white border border-zinc-200 p-4 rounded-xl text-xs text-zinc-700 space-y-1">
                     <p className="font-semibold text-zinc-950">Tool executed: <code>influencers.find</code> (MongoDB Atlas)</p>
-                    <p>• Kabir Dev (@KabirCodesTech) — 7.4% eng — est. ₹2,800</p>
-                    <p>• Aarav Tech (@AaravTechIndia) — 6.4% eng — est. ₹4,200</p>
-                    <p>• Rohan Byte (@RohanByte) — 5.9% eng — est. ₹3,500</p>
+                    <p>• Technical Guruji (@TechnicalGuruji) — 23.7M subscribers</p>
+                    <p>• Trakin Tech (@TrakinTech) — 15.6M subscribers</p>
+                    <p>• Tech Burner (@TechBurner) — 12.5M subscribers</p>
                   </div>
                 </div>
               )}

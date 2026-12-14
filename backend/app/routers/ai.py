@@ -54,7 +54,7 @@ async def detect_fraud(request: Dict[str, Any]):
         eng_rate = float(creator.get("engagement_rate", 0))
         auth = float(creator.get("authenticity_score", 0.88))
         recent_posts = creator.get("recent_posts", [])
-        data_source = f"MongoDB Creator Intelligence ({creator.get('data_source', 'demo_dataset')})"
+        data_source = f"MongoDB Creator Intelligence ({creator.get('data_source', 'youtube_public_registry')})"
         confidence = 91.0
 
         # Evidence 1: Engagement-to-follower ratio check

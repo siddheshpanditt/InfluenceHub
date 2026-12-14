@@ -57,7 +57,7 @@
 
 **InfluenceHub** unifies creator discovery, evidence-based authenticity verification, 11-stage campaign execution, contracts, sandbox billing, executive analytics, and multi-client agency management inside a Linear/Stripe-inspired interface backed by **FastAPI** and **MongoDB Atlas**.
 
-Unlike generic dashboards or brittle template mockups, every workflow in InfluenceHub connects directly to live database collections, maintains transparent provenance labels (`demo_dataset` vs. connected API metrics, predicted vs. actual ROI), enforces role-based access control across 4 distinct workspaces, and runs end-to-end across desktop, tablet, and mobile viewports.
+Unlike generic dashboards or brittle template mockups, every workflow in InfluenceHub connects directly to live MongoDB Atlas collections, pulls real creator profiles and latest uploads via free public YouTube feeds (`youtube_public_live_feed` / `youtube_public_registry`), maintains transparent estimation labels (`pricing_is_estimate`), and enforces role-based access control across 4 distinct workspaces.
 
 ---
 
@@ -171,14 +171,14 @@ Detailed architectural breakdowns and 7 additional Mermaid diagrams (Frontend, B
 
 ## User Roles & Workspaces
 
-| Role (`userType`) | Primary Route | Demo Login (Local / Seeded) | Permissions Scope |
+| Role (`userType`) | Primary Route | Onboarding Path | Permissions Scope |
 |---|---|---|---|
-| `company` (Brand) | `/company-dashboard` | `demo@company.com` / `password123` | Campaign creation, AI Discovery/Copilot, approvals, contracts, billing, exports |
-| `influencer` (Creator) | `/influencer-dashboard` | `demo@influencer.com` / `password123` | Media kit portfolio, marketplace applications, deliverable uploads, contract signing, payouts |
-| `agency` | `/agency-dashboard` | `demo@agency.com` / `password123` | Multi-client brand roster, monthly retainers, shared cross-brand campaigns |
-| `admin` (Super Admin) | `/admin-dashboard` | `demo@admin.com` / `password123` | Platform KPI oversight, user activation/suspension controls, security `audit_logs` |
+| `company` (Brand) | `/company-dashboard` | `/register?type=company` | Campaign creation, AI Discovery/Copilot, live `@handle` lookup, approvals, contracts, billing, exports |
+| `influencer` (Creator) | `/influencer-dashboard` | `/creator-register` | Media kit portfolio, official channel verification, marketplace applications, deliverable uploads, contract signing, payouts |
+| `agency` | `/agency-dashboard` | `/register?type=agency` | Multi-client brand roster, monthly retainers, shared cross-brand campaigns |
+| `admin` (Super Admin) | `/admin-dashboard` | Backend RBAC Provisioned | Platform KPI oversight, user activation/suspension controls, security `audit_logs` |
 
-*(Quick demo login buttons are provided on `/login` for immediate sandbox evaluation.)*
+*(Users register real accounts stored in MongoDB Atlas via `/register` or `/creator-register` — no hardcoded demo logins exist in production.)*
 
 ---
 

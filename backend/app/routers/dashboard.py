@@ -78,7 +78,7 @@ async def get_influencer_stats(current_user: Optional[Dict[str, Any]] = Depends(
     db = await get_db()
     query: Dict[str, Any] = {}
     if current_user and current_user.get("userType") == "influencer":
-        query = {"$or": [{"influencer_id": current_user["id"]}, {"influencer_id": "demo-influencer-1"}]}
+        query = {"influencer_id": current_user["id"]}
 
     collabs = await db["collaborations"].find(query, {"_id": 0}).to_list(length=100)
     active_collabs = len([c for c in collabs if c.get("status") == "active"])
@@ -109,7 +109,7 @@ async def get_influencer_collaborations(current_user: Optional[Dict[str, Any]] =
     db = await get_db()
     query: Dict[str, Any] = {}
     if current_user and current_user.get("userType") == "influencer":
-        query = {"$or": [{"influencer_id": current_user["id"]}, {"influencer_id": "demo-influencer-1"}]}
+        query = {"influencer_id": current_user["id"]}
 
     collabs = await db["collaborations"].find(query, {"_id": 0}).to_list(length=100)
     return collabs

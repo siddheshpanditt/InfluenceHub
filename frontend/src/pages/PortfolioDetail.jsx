@@ -223,15 +223,17 @@ const PortfolioDetail = () => {
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Header */}
-      <div className="relative h-72 sm:h-80 overflow-hidden">
-        <img 
-          src={portfolio.cover_image} 
-          alt="Cover"
-          className="w-full h-full object-cover"
-        />
+      <div className="relative h-72 sm:h-80 overflow-hidden bg-gradient-to-br from-zinc-900 via-zinc-800 to-indigo-950">
+        {portfolio.cover_image ? (
+          <img
+            src={portfolio.cover_image}
+            alt="Cover"
+            className="w-full h-full object-cover"
+          />
+        ) : null}
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/20" />
         
-        <div className="absolute top-4 left-4 sm:top-6 sm:left-6">
+        <div className="absolute top-4 left-4 right-4 sm:top-6 sm:left-6 sm:right-6 flex items-center justify-between gap-3">
           <Link 
             to="/portfolios"
             className="flex items-center space-x-2 text-white hover:text-white/80 transition-colors bg-black/30 backdrop-blur-sm px-3 py-1.5 rounded-lg text-sm"
@@ -239,17 +241,37 @@ const PortfolioDetail = () => {
             <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5" />
             <span>Back to Portfolios</span>
           </Link>
+          {portfolio.official_url && (
+            <a
+              href={portfolio.official_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center space-x-1.5 text-white bg-zinc-950/80 hover:bg-zinc-900 border border-white/20 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium"
+            >
+              <span>Official Channel</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+          )}
         </div>
 
         <div className="absolute bottom-4 left-4 right-4 sm:bottom-8 sm:left-8 sm:right-8 flex flex-col sm:flex-row sm:items-end gap-3 sm:gap-6">
-          <img 
-            src={portfolio.avatar} 
-            alt={portfolio.name}
-            className="w-16 h-16 sm:w-24 sm:h-24 rounded-full border-4 border-white shadow-lg shrink-0 object-cover"
-          />
+          {portfolio.avatar ? (
+            <img
+              src={portfolio.avatar}
+              alt={portfolio.name}
+              className="w-16 h-16 sm:w-24 sm:h-24 rounded-full border-4 border-white shadow-lg shrink-0 object-cover bg-white"
+            />
+          ) : (
+            <div className="w-16 h-16 sm:w-24 sm:h-24 rounded-full border-4 border-white shadow-lg shrink-0 bg-zinc-900 text-white text-2xl font-bold flex items-center justify-center">
+              {portfolio.name?.charAt(0)}
+            </div>
+          )}
           <div className="text-white min-w-0">
             <h1 className="text-2xl sm:text-4xl font-bold mb-1 truncate">{portfolio.name}</h1>
-            <p className="text-base sm:text-xl text-white/90 mb-1">{portfolio.handle}</p>
+            <p className="text-base sm:text-xl text-white/90 mb-1">
+              {portfolio.handle}
+              {portfolio.channel_id ? <span className="ml-2 text-xs font-mono text-white/60">({portfolio.channel_id})</span> : null}
+            </p>
             <p className="text-xs sm:text-base text-white/80 max-w-2xl line-clamp-2">{portfolio.bio}</p>
           </div>
         </div>
@@ -264,23 +286,27 @@ const PortfolioDetail = () => {
         >
           <div className="bg-white rounded-2xl p-6 text-center shadow-lg">
             <Users className="w-8 h-8 text-purple-600 mx-auto mb-2" />
-            <div className="text-3xl font-bold text-slate-900">{portfolio.stats.followers.toLocaleString()}</div>
-            <div className="text-slate-600">Followers</div>
+            <div className="text-3xl font-bold text-slate-900">{(portfolio.stats?.followers || 0).toLocaleString()}</div>
+            <div className="text-slate-600">Subscribers</div>
           </div>
           <div className="bg-white rounded-2xl p-6 text-center shadow-lg">
             <TrendingUp className="w-8 h-8 text-green-600 mx-auto mb-2" />
-            <div className="text-3xl font-bold text-slate-900">{portfolio.stats.engagement_rate}%</div>
-            <div className="text-slate-600">Engagement</div>
+            <div className="text-3xl font-bold text-slate-900">{portfolio.stats?.engagement_rate || 0}%</div>
+            <div className="text-slate-600">Engagement Rate</div>
           </div>
           <div className="bg-white rounded-2xl p-6 text-center shadow-lg">
-            <Heart className="w-8 h-8 text-red-600 mx-auto mb-2" />
-            <div className="text-3xl font-bold text-slate-900">{portfolio.stats.avg_likes.toLocaleString()}</div>
-            <div className="text-slate-600">Avg Likes</div>
+            <Eye className="w-8 h-8 text-indigo-600 mx-auto mb-2" />
+            <div className="text-3xl font-bold text-slate-900">
+              {(portfolio.stats?.avg_views || portfolio.stats?.avg_likes || 0).toLocaleString()}
+            </div>
+            <div className="text-slate-600">{portfolio.stats?.avg_views ? 'Avg Recent Views' : 'Avg Likes'}</div>
           </div>
           <div className="bg-white rounded-2xl p-6 text-center shadow-lg">
             <MessageCircle className="w-8 h-8 text-blue-600 mx-auto mb-2" />
-            <div className="text-3xl font-bold text-slate-900">{portfolio.stats.avg_comments}</div>
-            <div className="text-slate-600">Avg Comments</div>
+            <div className="text-3xl font-bold text-slate-900">
+              {(portfolio.recent_work || []).length}
+            </div>
+            <div className="text-slate-600">Tracked Videos</div>
           </div>
         </motion.div>
 
@@ -293,37 +319,52 @@ const PortfolioDetail = () => {
               transition={{ delay: 0.1 }}
               className="bg-white rounded-2xl p-6 shadow-lg mb-8"
             >
-              <h2 className="text-2xl font-bold text-slate-900 mb-6">Recent Work</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {portfolio.recent_work.map((work) => (
-                  <div key={work.id} className="group cursor-pointer">
-                    <div className="relative overflow-hidden rounded-xl mb-4">
-                      <img 
-                        src={work.image} 
-                        alt={work.title}
-                        className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300"
-                      />
-                      <div className="absolute top-3 right-3 bg-black/70 text-white px-2 py-1 rounded text-sm">
-                        {work.type}
+              <h2 className="text-2xl font-bold text-slate-900 mb-6">Recent Public Content</h2>
+              {(portfolio.recent_work || []).length === 0 ? (
+                <p className="text-sm text-slate-500 py-6">
+                  Use &ldquo;Sync Live Feeds&rdquo; in AI Creator Discovery to populate the latest public uploads for this channel.
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {(portfolio.recent_work || []).map((work, idx) => (
+                    <a
+                      key={work.id || work.video_id || idx}
+                      href={work.url || portfolio.official_url || '#'}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group block border border-zinc-200 rounded-xl overflow-hidden hover:border-indigo-300 transition-colors"
+                    >
+                      <div className="relative overflow-hidden bg-zinc-100 h-44">
+                        {(work.thumbnail || work.image) && (
+                          <img
+                            src={work.thumbnail || work.image}
+                            alt={work.title || work.topic}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          />
+                        )}
+                        <div className="absolute top-3 right-3 bg-black/75 text-white px-2 py-0.5 rounded text-xs capitalize">
+                          {work.type || 'video'}
+                        </div>
                       </div>
-                    </div>
-                    <h3 className="font-semibold text-slate-900 mb-2">{work.title}</h3>
-                    <p className="text-slate-600 text-sm mb-3">{work.description}</p>
-                    <div className="flex items-center justify-between text-sm">
-                      <div className="flex items-center space-x-4 text-slate-500">
-                        <span className="flex items-center space-x-1">
-                          <Heart className="w-4 h-4" />
-                          <span>{work.engagement.toLocaleString()}</span>
-                        </span>
-                        <span className="flex items-center space-x-1">
-                          <Calendar className="w-4 h-4" />
-                          <span>{new Date(work.date).toLocaleDateString()}</span>
-                        </span>
+                      <div className="p-4">
+                        <h3 className="font-semibold text-slate-900 mb-2 line-clamp-2">{work.title || work.topic}</h3>
+                        <div className="flex items-center justify-between text-xs text-slate-500">
+                          <span className="flex items-center space-x-1">
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>{(work.views || work.engagement || 0).toLocaleString()} views</span>
+                          </span>
+                          {(work.published_at || work.date) && (
+                            <span className="flex items-center space-x-1">
+                              <Calendar className="w-3.5 h-3.5" />
+                              <span>{work.published_at || new Date(work.date).toLocaleDateString()}</span>
+                            </span>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
+                    </a>
+                  ))}
+                </div>
+              )}
             </motion.div>
 
             {/* Brand Collaborations */}
@@ -333,25 +374,29 @@ const PortfolioDetail = () => {
               transition={{ delay: 0.2 }}
               className="bg-white rounded-2xl p-6 shadow-lg"
             >
-              <h2 className="text-2xl font-bold text-slate-900 mb-6">Brand Collaborations</h2>
-              <div className="space-y-4">
-                {portfolio.brand_collaborations.map((collab, index) => (
-                  <div key={index} className="flex items-center justify-between p-4 bg-slate-50 rounded-xl">
-                    <div className="flex items-center space-x-4">
-                      <div className="w-12 h-12 bg-gradient-to-r from-purple-500 to-pink-500 rounded-xl flex items-center justify-center">
-                        <Award className="w-6 h-6 text-white" />
+              <h2 className="text-2xl font-bold text-slate-900 mb-6">Notable Brand Partnerships</h2>
+              <div className="space-y-3">
+                {(portfolio.brand_collaborations || []).map((collab, index) => {
+                  const isObj = typeof collab === 'object' && collab !== null
+                  return (
+                    <div key={index} className="flex items-center justify-between p-4 bg-slate-50 rounded-xl">
+                      <div className="flex items-center space-x-4">
+                        <div className="w-10 h-10 bg-zinc-900 rounded-xl flex items-center justify-center shrink-0">
+                          <Award className="w-5 h-5 text-white" />
+                        </div>
+                        <div>
+                          <h3 className="font-semibold text-slate-900">{isObj ? collab.brand : collab}</h3>
+                          <p className="text-slate-600 text-xs">{isObj ? collab.campaign : 'Publicly noted brand partnership'}</p>
+                        </div>
                       </div>
-                      <div>
-                        <h3 className="font-semibold text-slate-900">{collab.brand}</h3>
-                        <p className="text-slate-600 text-sm">{collab.campaign}</p>
-                      </div>
+                      {isObj && collab.reach && (
+                        <div className="text-right">
+                          <div className="font-semibold text-slate-900 text-sm">{collab.reach}</div>
+                        </div>
+                      )}
                     </div>
-                    <div className="text-right">
-                      <div className="font-semibold text-slate-900">{collab.reach}</div>
-                      <div className="text-slate-600 text-sm">Reach</div>
-                    </div>
-                  </div>
-                ))}
+                  )
+                })}
               </div>
             </motion.div>
           </div>

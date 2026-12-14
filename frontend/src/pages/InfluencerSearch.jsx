@@ -14,7 +14,10 @@ import {
   Sparkles,
   Shield,
   GitCompare,
-  X
+  X,
+  RefreshCw,
+  ExternalLink,
+  PlusCircle
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { apiCall } from '../utils/api'
@@ -56,6 +59,9 @@ const InfluencerSearch = () => {
   })
   const [showContactModal, setShowContactModal] = useState(false)
   const [sortBy, setSortBy] = useState('brand_fit_score')
+  const [syncing, setSyncing] = useState(false)
+  const [lookupHandle, setLookupHandle] = useState('')
+  const [lookingUp, setLookingUp] = useState(false)
 
   useEffect(() => {
     if (!aiMode) searchInfluencers()
@@ -176,6 +182,42 @@ const InfluencerSearch = () => {
     }
   }
 
+  const handleLiveSync = async () => {
+    setSyncing(true)
+    try {
+      const res = await apiCall('/influencers/live-sync', { method: 'POST' })
+      if (res.success) {
+        toast.success(`Synced ${res.synced} creators live from YouTube feeds!`)
+        await searchInfluencers()
+      }
+    } catch (err) {
+      toast.error(err.message || 'Live sync failed')
+    } finally {
+      setSyncing(false)
+    }
+  }
+
+  const handleLookupCreator = async (e) => {
+    e.preventDefault()
+    if (!lookupHandle.trim()) return
+    setLookingUp(true)
+    try {
+      const res = await apiCall('/influencers/lookup', {
+        method: 'POST',
+        body: JSON.stringify({ handle: lookupHandle.trim() })
+      })
+      if (res.success && res.creator) {
+        toast.success(`Loaded ${res.creator.name} (${res.creator.handle}) live!`)
+        setLookupHandle('')
+        await searchInfluencers()
+      }
+    } catch (err) {
+      toast.error(err.message || 'Could not resolve creator handle')
+    } finally {
+      setLookingUp(false)
+    }
+  }
+
   const filteredInfluencers = influencers.filter(
     (inf) =>
       inf.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -198,18 +240,37 @@ const InfluencerSearch = () => {
           <div className="flex items-start justify-between gap-2 mb-4">
             <div className="flex items-center space-x-3 min-w-0">
               <div className="relative shrink-0">
-                <div className="w-12 h-12 sm:w-14 sm:h-14 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full flex items-center justify-center text-white text-lg font-bold">
-                  {influencer.name.charAt(0)}
-                </div>
-                <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-white rounded-full flex items-center justify-center shadow">
+                {influencer.avatar ? (
+                  <img
+                    src={influencer.avatar}
+                    alt={influencer.name}
+                    className="w-12 h-12 sm:w-14 sm:h-14 rounded-full object-cover border border-zinc-200 bg-zinc-100"
+                  />
+                ) : (
+                  <div className="w-12 h-12 sm:w-14 sm:h-14 bg-zinc-900 rounded-full flex items-center justify-center text-white text-lg font-bold">
+                    {influencer.name.charAt(0)}
+                  </div>
+                )}
+                <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-white rounded-full flex items-center justify-center shadow border border-zinc-100">
                   {influencer.platform === 'instagram' && <Instagram className="w-3.5 h-3.5 text-pink-600" />}
                   {influencer.platform === 'youtube' && <Youtube className="w-3.5 h-3.5 text-red-600" />}
                   {influencer.platform === 'twitter' && <Twitter className="w-3.5 h-3.5 text-blue-600" />}
                 </div>
               </div>
               <div className="min-w-0">
-                <h3 className="text-lg font-bold text-slate-900 truncate">{influencer.name}</h3>
-                <p className="text-xs sm:text-sm text-slate-600 truncate">@{influencer.handle.replace(/^@/, '')}</p>
+                <h3 className="text-base sm:text-lg font-bold text-slate-900 truncate">{influencer.name}</h3>
+                <a
+                  href={
+                    influencer.official_url ||
+                    `https://www.youtube.com/@${(influencer.handle || '').replace(/^@/, '')}`
+                  }
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-xs sm:text-sm text-indigo-600 hover:text-indigo-800 hover:underline truncate max-w-full"
+                >
+                  <span className="truncate">@{influencer.handle.replace(/^@/, '')}</span>
+                  <ExternalLink className="w-3 h-3 shrink-0" />
+                </a>
                 <div className="flex items-center space-x-1 mt-0.5 text-xs text-slate-500">
                   <MapPin className="w-3 h-3 shrink-0" />
                   <span className="truncate">{influencer.location}</span>
@@ -230,10 +291,21 @@ const InfluencerSearch = () => {
           <div className="bg-slate-50 rounded-xl p-3 mb-3">
             <div className="flex items-center justify-between gap-2 mb-1.5">
               <p className="text-xs font-semibold text-slate-800 truncate">{influencer.niche}</p>
-              <span className="text-[10px] px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-medium shrink-0">
-                {influencer.data_source === 'demo_dataset' ? 'Demo Dataset' : 'Verified'}
+              <span
+                className={`text-[10px] px-2 py-0.5 rounded font-medium shrink-0 ${
+                  influencer.data_source === 'youtube_public_live_feed'
+                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                    : 'bg-indigo-50 text-indigo-700'
+                }`}
+              >
+                {influencer.data_source === 'youtube_public_live_feed' ? 'Live Feed' : 'Verified Channel'}
               </span>
             </div>
+            {influencer.channel_id && (
+              <p className="text-[10px] font-mono text-slate-500 truncate mb-1">
+                Channel ID: {influencer.channel_id}
+              </p>
+            )}
             {influencer.recommendation_explanation && (
               <p className="text-[11px] text-slate-600 mb-2">{influencer.recommendation_explanation}</p>
             )}
@@ -275,15 +347,27 @@ const InfluencerSearch = () => {
         </div>
 
         <div className="flex items-center space-x-2">
+          <a
+            href={
+              influencer.official_url ||
+              `https://www.youtube.com/@${(influencer.handle || '').replace(/^@/, '')}`
+            }
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex-1 bg-zinc-950 hover:bg-zinc-800 text-white py-2 px-3 rounded-lg font-medium transition-all flex items-center justify-center space-x-1.5 text-xs sm:text-sm"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+            <span>Official Page</span>
+          </a>
           <button
             onClick={() => {
               setSelectedInfluencer(influencer)
               setShowContactModal(true)
             }}
-            className="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 text-white py-2 px-3 rounded-lg font-semibold hover:from-purple-700 hover:to-pink-700 transition-all flex items-center justify-center space-x-1.5 text-xs sm:text-sm"
+            title="Contact Creator"
+            className="p-2 border border-slate-300 rounded-lg text-slate-700 hover:bg-slate-50"
           >
             <Mail className="w-4 h-4" />
-            <span>Contact</span>
           </button>
           <button
             onClick={() => handleInspectCreator(influencer)}
@@ -323,17 +407,53 @@ const InfluencerSearch = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div>
             <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 mb-1">AI Creator Discovery</h1>
-            <p className="text-slate-600">
-              Filter by country, language, budget & content format — or let AI match your campaign brief
+            <p className="text-slate-600 text-sm sm:text-base">
+              Verified creators with official platform IDs, direct profile links, and free live YouTube feed syncing
             </p>
           </div>
-          {compareIds.length >= 2 && (
-            <button onClick={runCompare} className="btn-primary flex items-center space-x-2 text-sm">
-              <GitCompare className="w-4 h-4" />
-              <span>Compare Selected ({compareIds.length})</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleLiveSync}
+              disabled={syncing}
+              className="btn-secondary gap-1.5 text-xs sm:text-sm disabled:opacity-50"
+            >
+              <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} />
+              <span>{syncing ? 'Syncing Live...' : 'Sync Live Feeds'}</span>
             </button>
-          )}
+            {compareIds.length >= 2 && (
+              <button onClick={runCompare} className="btn-primary flex items-center space-x-2 text-xs sm:text-sm">
+                <GitCompare className="w-4 h-4" />
+                <span>Compare ({compareIds.length})</span>
+              </button>
+            )}
+          </div>
         </div>
+
+        {/* Live Handle Resolver Bar */}
+        <form
+          onSubmit={handleLookupCreator}
+          className="bg-white border border-zinc-200 rounded-2xl p-4 mb-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shadow-xs"
+        >
+          <div className="flex items-center gap-2 text-xs font-semibold text-zinc-700 shrink-0">
+            <PlusCircle className="w-4 h-4 text-emerald-600" />
+            <span>Fetch Real Creator Live:</span>
+          </div>
+          <input
+            type="text"
+            value={lookupHandle}
+            onChange={(e) => setLookupHandle(e.target.value)}
+            placeholder="Enter any YouTube @handle or URL (e.g., @MrBeast, @SandeepSeminars, @flyingbeast320)"
+            className="input-field py-2 text-sm flex-1"
+          />
+          <button
+            type="submit"
+            disabled={lookingUp || !lookupHandle.trim()}
+            className="btn-primary py-2 px-4 text-xs sm:text-sm whitespace-nowrap disabled:opacity-50"
+          >
+            {lookingUp ? 'Fetching Live...' : 'Fetch & Add Live'}
+          </button>
+        </form>
 
         {/* AI Recommendation Brief Bar */}
         <form
@@ -528,9 +648,23 @@ const InfluencerSearch = () => {
                 <div className="flex items-center justify-between mb-4">
                   <div>
                     <h3 className="text-xl font-bold text-slate-900">{inspectCreator.name}</h3>
-                    <p className="text-sm text-slate-500">
-                      @{inspectCreator.handle} • {inspectCreator.location}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500 mt-0.5">
+                      <span>@{inspectCreator.handle?.replace(/^@/, '')} • {inspectCreator.location}</span>
+                      {inspectCreator.official_url && (
+                        <a
+                          href={inspectCreator.official_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-indigo-600 hover:underline font-medium"
+                        >
+                          <span>Official Channel</span>
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </a>
+                      )}
+                    </div>
+                    {inspectCreator.channel_id && (
+                      <p className="text-[11px] font-mono text-slate-400 mt-0.5">ID: {inspectCreator.channel_id}</p>
+                    )}
                   </div>
                   <button onClick={() => setInspectCreator(null)} className="text-slate-400 hover:text-slate-600">
                     <X className="w-5 h-5" />

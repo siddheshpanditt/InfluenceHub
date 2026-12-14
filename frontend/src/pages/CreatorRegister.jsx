@@ -1,14 +1,15 @@
 import React, { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Mail, Lock, User, Camera, Instagram, Youtube } from 'lucide-react'
+import { Mail, Lock, User, Camera, Instagram, Youtube, ArrowRight } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
+import AuthHeader from '../components/Layout/AuthHeader'
 
 const CreatorRegister = () => {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     password: '',
-    platform: 'instagram',
+    platform: 'youtube',
     handle: '',
     followers: ''
   })
@@ -17,32 +18,34 @@ const CreatorRegister = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    const success = await register({ ...formData, userType: 'influencer' })
-    if (success) navigate('/influencer-dashboard')
+    const user = await register({ ...formData, userType: 'influencer' })
+    if (user) navigate('/influencer-dashboard', { replace: true })
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-8 theme-gradient">
-      <div className="w-full max-w-md">
-        <div className="modern-card p-6">
+    <div className="min-h-screen bg-zinc-50 flex flex-col">
+      <AuthHeader rightLinkTo="/creator-login" rightLinkLabel="Creator Sign In" />
+
+      <div className="flex-1 flex items-center justify-center px-4 py-10">
+        <div className="w-full max-w-md bg-white border border-zinc-200 rounded-2xl p-6 sm:p-8 shadow-sm">
           <div className="text-center mb-6">
-            <div className="w-16 h-16 bg-gradient-to-r from-pink-500 to-purple-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
-              <Camera className="w-8 h-8 text-white" />
+            <div className="w-12 h-12 bg-indigo-600 text-white rounded-xl flex items-center justify-center mx-auto mb-4">
+              <Camera className="w-6 h-6" />
             </div>
-            <h1 className="text-2xl font-bold text-slate-900 mb-2">Join as Influencer</h1>
-            <p className="text-slate-600">Start collaborating with brands</p>
+            <h1 className="text-2xl font-semibold text-zinc-950 mb-1.5">Join as Creator</h1>
+            <p className="text-sm text-zinc-600">Connect your official channel and collaborate with brands</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-slate-700 font-medium mb-2">Full Name</label>
+              <label className="block text-zinc-700 font-medium text-xs mb-1.5">Full Name</label>
               <div className="relative">
-                <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-500 w-5 h-5" />
+                <User className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 w-4 h-4" />
                 <input
                   type="text"
                   required
                   value={formData.name}
-                  onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, name: e.target.value }))}
                   className="input-field pl-10"
                   placeholder="Your full name"
                 />
@@ -50,29 +53,30 @@ const CreatorRegister = () => {
             </div>
 
             <div>
-              <label className="block text-slate-700 font-medium mb-2">Email</label>
+              <label className="block text-zinc-700 font-medium text-xs mb-1.5">Email</label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-500 w-5 h-5" />
+                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 w-4 h-4" />
                 <input
                   type="email"
                   required
                   value={formData.email}
-                  onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, email: e.target.value }))}
                   className="input-field pl-10"
-                  placeholder="your@email.com"
+                  placeholder="creator@domain.com"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-slate-700 font-medium mb-2">Password</label>
+              <label className="block text-zinc-700 font-medium text-xs mb-1.5">Password (6+ chars)</label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-500 w-5 h-5" />
+                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 w-4 h-4" />
                 <input
                   type="password"
                   required
+                  minLength={6}
                   value={formData.password}
-                  onChange={(e) => setFormData(prev => ({ ...prev, password: e.target.value }))}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, password: e.target.value }))}
                   className="input-field pl-10"
                   placeholder="Create password"
                 />
@@ -80,83 +84,81 @@ const CreatorRegister = () => {
             </div>
 
             <div>
-              <label className="block text-slate-700 font-medium mb-2">Primary Platform</label>
+              <label className="block text-zinc-700 font-medium text-xs mb-1.5">Primary Platform</label>
               <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
-                  onClick={() => setFormData(prev => ({ ...prev, platform: 'instagram' }))}
-                  className={`p-3 rounded-lg border-2 flex items-center space-x-2 transition-all ${
-                    formData.platform === 'instagram'
-                      ? 'border-purple-500 bg-purple-50'
-                      : 'border-slate-300 hover:border-purple-400'
+                  onClick={() => setFormData((prev) => ({ ...prev, platform: 'youtube' }))}
+                  className={`p-2.5 rounded-xl border text-xs font-medium flex items-center justify-center gap-2 transition-all ${
+                    formData.platform === 'youtube'
+                      ? 'border-zinc-950 bg-zinc-950 text-white'
+                      : 'border-zinc-200 hover:bg-zinc-50 text-zinc-700'
                   }`}
                 >
-                  <Instagram className="w-5 h-5" />
-                  <span>Instagram</span>
+                  <Youtube className="w-4 h-4" />
+                  <span>YouTube</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => setFormData(prev => ({ ...prev, platform: 'youtube' }))}
-                  className={`p-3 rounded-lg border-2 flex items-center space-x-2 transition-all ${
-                    formData.platform === 'youtube'
-                      ? 'border-purple-500 bg-purple-50'
-                      : 'border-slate-300 hover:border-purple-400'
+                  onClick={() => setFormData((prev) => ({ ...prev, platform: 'instagram' }))}
+                  className={`p-2.5 rounded-xl border text-xs font-medium flex items-center justify-center gap-2 transition-all ${
+                    formData.platform === 'instagram'
+                      ? 'border-zinc-950 bg-zinc-950 text-white'
+                      : 'border-zinc-200 hover:bg-zinc-50 text-zinc-700'
                   }`}
                 >
-                  <Youtube className="w-5 h-5" />
-                  <span>YouTube</span>
+                  <Instagram className="w-4 h-4" />
+                  <span>Instagram</span>
                 </button>
               </div>
             </div>
 
             <div>
-              <label className="block text-slate-700 font-medium mb-2">Handle/Username</label>
+              <label className="block text-zinc-700 font-medium text-xs mb-1.5">Official Handle / Channel ID</label>
               <input
                 type="text"
                 required
                 value={formData.handle}
-                onChange={(e) => setFormData(prev => ({ ...prev, handle: e.target.value }))}
+                onChange={(e) => setFormData((prev) => ({ ...prev, handle: e.target.value }))}
                 className="input-field"
-                placeholder="@yourusername"
+                placeholder="@yourhandle"
               />
             </div>
 
             <div>
-              <label className="block text-slate-700 font-medium mb-2">Follower Count</label>
-              <select
-                value={formData.followers}
-                onChange={(e) => setFormData(prev => ({ ...prev, followers: e.target.value }))}
-                className="input-field"
+              <label className="block text-zinc-700 font-medium text-xs mb-1.5">Subscribers / Followers</label>
+              <input
+                type="text"
                 required
-              >
-                <option value="">Select range</option>
-                <option value="1k-10k">1K - 10K</option>
-                <option value="10k-50k">10K - 50K</option>
-                <option value="50k-100k">50K - 100K</option>
-                <option value="100k-500k">100K - 500K</option>
-                <option value="500k-1m">500K - 1M</option>
-                <option value="1m+">1M+</option>
-              </select>
+                value={formData.followers}
+                onChange={(e) => setFormData((prev) => ({ ...prev, followers: e.target.value }))}
+                className="input-field"
+                placeholder="e.g., 50000"
+              />
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-600 hover:to-purple-700 text-white font-medium py-3 px-4 rounded-lg transition-all duration-200"
+              className="w-full btn-primary py-2.5 gap-2"
             >
-              {loading ? 'Creating Account...' : 'Join InfluenceHub as Influencer'}
+              <span>{loading ? 'Creating Account...' : 'Create Creator Account'}</span>
+              <ArrowRight className="w-4 h-4" />
             </button>
           </form>
 
-          <div className="mt-6 text-center">
-            <p className="text-slate-600">
-              Already have an account? <Link to="/creator-login" className="text-purple-600 font-semibold hover:text-purple-700">Sign In</Link>
+          <div className="mt-6 pt-5 border-t border-zinc-200/80 text-center space-y-2 text-xs text-zinc-600">
+            <p>
+              Already registered?{' '}
+              <Link to="/creator-login" className="text-indigo-600 font-semibold hover:underline">
+                Sign In
+              </Link>
             </p>
-          </div>
-
-          <div className="mt-4 text-center">
-            <p className="text-slate-600 text-sm">
-              Looking to hire influencers? <Link to="/register" className="text-blue-600 font-semibold hover:text-blue-700">Brand Signup</Link>
+            <p>
+              Hiring creators for a brand or agency?{' '}
+              <Link to="/register" className="text-zinc-950 font-semibold hover:underline">
+                Brand / Agency Signup
+              </Link>
             </p>
           </div>
         </div>

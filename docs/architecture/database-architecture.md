@@ -55,6 +55,6 @@ Implemented in `backend/app/database.py` (`ensure_indexes`):
 
 ## Initial Seeding Policy
 
-On startup, `seed_database()` runs **idempotently** (`update_one(..., upsert=True)` / count guards):
-- Ensures demo accounts for all 4 RBAC roles (`demo@company.com`, `demo@influencer.com`, `demo@agency.com`, `admin@influencehub.io`) exist cleanly.
-- Enriches seeded creator documents with `data_source: "demo_dataset"`, currency conversions (`estimated_cost_inr`), and regional attributes without overwriting user-created records.
+On startup, `seed_database()` runs **idempotently** (`$setOnInsert` upsert guards):
+- Ensures real accounts created via `/api/auth/register` are never overwritten (and removes legacy synthetic fixtures).
+- Indexes verified original YouTube creators (`VERIFIED_CREATORS` in `backend/app/services/live_creators.py`) with real `channel_id` (`UC...`), `official_url`, `social_links`, and matching `portfolios` records ready for real-time YouTube RSS updates (`POST /api/influencers/live-sync` and `POST /api/influencers/lookup`).

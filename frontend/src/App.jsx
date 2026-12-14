@@ -10,6 +10,7 @@ import Chatbot from './components/AI/ChatBot'
 const Home = lazy(() => import('./pages/Home'))
 const Login = lazy(() => import('./pages/Login'))
 const Register = lazy(() => import('./pages/Register'))
+const RegisterChoice = lazy(() => import('./pages/RegisterChoice'))
 const CreatorLogin = lazy(() => import('./pages/CreatorLogin'))
 const CreatorRegister = lazy(() => import('./pages/CreatorRegister'))
 const CampaignSetup = lazy(() => import('./pages/CampaignSetup'))
@@ -42,6 +43,13 @@ const PageLoader = () => (
   </div>
 )
 
+export const getRoleHome = (userType) => {
+  if (userType === 'influencer') return '/influencer-dashboard'
+  if (userType === 'agency') return '/agency-dashboard'
+  if (userType === 'admin') return '/admin-dashboard'
+  return '/company-dashboard'
+}
+
 const ProtectedRoute = ({ children }) => {
   const { isAuthenticated, loading } = useAuth()
 
@@ -53,34 +61,32 @@ const ProtectedRoute = ({ children }) => {
     )
   }
 
-  return isAuthenticated ? <AppShell>{children}</AppShell> : <Navigate to="/login" />
+  return isAuthenticated ? <AppShell>{children}</AppShell> : <Navigate to="/login" replace />
 }
 
 const PublicRoute = ({ children }) => {
-  const { isAuthenticated } = useAuth()
-  return isAuthenticated ? <Navigate to="/" /> : children
-}
-
-const getRoleHome = (userType) => {
-  if (userType === 'influencer') return '/influencer-dashboard'
-  if (userType === 'agency') return '/agency-dashboard'
-  if (userType === 'admin') return '/admin-dashboard'
-  return '/company-dashboard'
+  const { isAuthenticated, user, loading } = useAuth()
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-zinc-50">
+        <div className="w-5 h-5 border-2 border-zinc-300 border-t-zinc-900 rounded-full animate-spin" />
+      </div>
+    )
+  }
+  return isAuthenticated ? <Navigate to={getRoleHome(user?.userType)} replace /> : children
 }
 
 const AppContent = () => {
-  const { isAuthenticated, user } = useAuth()
+  const { isAuthenticated } = useAuth()
 
   return (
     <div className="min-h-screen bg-zinc-50 text-zinc-950">
       <Suspense fallback={<PageLoader />}>
         <Routes>
-          <Route
-            path="/"
-            element={isAuthenticated ? <Navigate to={getRoleHome(user?.userType)} /> : <Home />}
-          />
+          <Route path="/" element={<Home />} />
           <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
           <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
+          <Route path="/register-choice" element={<PublicRoute><RegisterChoice /></PublicRoute>} />
           <Route path="/creator-login" element={<PublicRoute><CreatorLogin /></PublicRoute>} />
           <Route path="/creator-register" element={<PublicRoute><CreatorRegister /></PublicRoute>} />
 

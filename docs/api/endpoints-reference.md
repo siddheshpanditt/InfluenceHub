@@ -31,7 +31,7 @@ All routes below correspond directly to implemented FastAPI routers in `backend/
 ```bash
 curl -X POST http://localhost:8000/api/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"email": "demo@company.com", "password": "password123"}'
+  -d '{"email": "founder@brand.com", "password": "your-password"}'
 ```
 
 ---
@@ -41,6 +41,8 @@ curl -X POST http://localhost:8000/api/auth/login \
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
 | `GET` | `/api/influencers` | Public / Optional | Filter & paginate creators (`niche`, `platform`, `country`, `city`, `language`, `content_type`, `past_brand`, `min_followers`, `max_followers`, `min_engagement`, `max_cost_inr`, `q`, `page`, `limit`) |
+| `POST` | `/api/influencers/live-sync` | Public / Optional | Sync stored creator subscriber counts, avatars, and latest videos live from free YouTube public RSS feeds |
+| `POST` | `/api/influencers/lookup` | Public / Optional | Resolve any real YouTube `@handle` or channel URL in real time and save into MongoDB |
 | `POST` | `/api/influencers/recommend` | Public / Optional | Deterministic AI match engine returning `match_score`, `engagement_score`, `audience_compatibility`, `estimated_cost_inr`, `expected_reach`, `risk_score`, `recommendation_explanation` |
 | `POST` | `/api/influencers/compare` | Public / Optional | Side-by-side comparison metrics for 2–5 influencer IDs |
 | `GET` | `/api/portfolios` | Public | List seeded & creator portfolios |

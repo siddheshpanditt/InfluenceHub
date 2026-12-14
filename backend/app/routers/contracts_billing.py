@@ -16,7 +16,7 @@ class ContractCreateRequest(BaseModel):
     campaign_id: Optional[str] = ""
     campaign_name: str = Field(..., min_length=2, max_length=200)
     influencer_name: str = Field(..., min_length=2, max_length=120)
-    influencer_id: Optional[str] = "demo-influencer-1"
+    influencer_id: Optional[str] = None
     amount: float = Field(..., gt=0)
     currency: str = Field(default="INR")
     deliverables: List[str] = Field(default_factory=lambda: ["1 Reel", "2 Stories"])
@@ -44,7 +44,6 @@ async def list_contracts(current_user: Optional[Dict[str, Any]] = Depends(get_op
             "$or": [
                 {"brand_id": current_user["id"]},
                 {"influencer_id": current_user["id"]},
-                {"brand_id": "demo-company-1"},
             ]
         }
     docs = await db["contracts"].find(query, {"_id": 0}).sort("created_at", -1).to_list(length=100)
@@ -74,9 +73,9 @@ async def create_contract(
         "id": contract_id,
         "campaign_id": payload.campaign_id,
         "campaign_name": payload.campaign_name,
-        "brand_id": current_user["id"] if current_user else "demo-company-1",
+        "brand_id": current_user["id"] if current_user else None,
         "brand_name": brand_name,
-        "influencer_id": payload.influencer_id or "demo-influencer-1",
+        "influencer_id": payload.influencer_id or None,
         "influencer_name": payload.influencer_name,
         "amount": payload.amount,
         "currency": payload.currency,

@@ -42,10 +42,9 @@ export const AuthProvider = ({ children }) => {
           return
         }
       } catch (err) {
-        // Clear invalid/expired tokens; keep cached user only if network/503 is transient?
-        // On 401 specifically, clear session
         if (err.status === 401) {
           localStorage.removeItem('icy-token')
+          localStorage.removeItem('icy-refresh-token')
           localStorage.removeItem('icy-user')
         } else {
           const cached = localStorage.getItem('icy-user')
@@ -65,23 +64,26 @@ export const AuthProvider = ({ children }) => {
     initAuth()
   }, [])
 
-  const login = async (email, password, userType = 'company') => {
+  const login = async (email, password, userType = undefined) => {
     dispatch({ type: 'SET_LOADING', payload: true })
     try {
       const res = await apiCall('/auth/login', {
         method: 'POST',
-        body: JSON.stringify({ email, password, userType })
+        body: JSON.stringify({ email, password, ...(userType ? { userType } : {}) })
       })
 
       localStorage.setItem('icy-token', res.token)
+      if (res.refresh_token) {
+        localStorage.setItem('icy-refresh-token', res.refresh_token)
+      }
       localStorage.setItem('icy-user', JSON.stringify(res.user))
       dispatch({ type: 'SET_USER', payload: res.user })
       toast.success(`Welcome back, ${res.user.name}!`)
-      return true
+      return res.user
     } catch (error) {
       dispatch({ type: 'SET_LOADING', payload: false })
       toast.error(error.message || 'Sign in failed')
-      return false
+      return null
     }
   }
 
@@ -94,14 +96,17 @@ export const AuthProvider = ({ children }) => {
       })
 
       localStorage.setItem('icy-token', res.token)
+      if (res.refresh_token) {
+        localStorage.setItem('icy-refresh-token', res.refresh_token)
+      }
       localStorage.setItem('icy-user', JSON.stringify(res.user))
       dispatch({ type: 'SET_USER', payload: res.user })
-      toast.success('Account created and saved!')
-      return true
+      toast.success('Workspace account created!')
+      return res.user
     } catch (error) {
       dispatch({ type: 'SET_LOADING', payload: false })
       toast.error(error.message || 'Registration failed')
-      return false
+      return null
     }
   }
 
@@ -124,10 +129,18 @@ export const AuthProvider = ({ children }) => {
   }
 
   const logout = () => {
+    const refreshToken = localStorage.getItem('icy-refresh-token')
+    if (refreshToken) {
+      apiCall('/auth/logout', {
+        method: 'POST',
+        body: JSON.stringify({ refresh_token: refreshToken })
+      }).catch(() => {})
+    }
     localStorage.removeItem('icy-token')
+    localStorage.removeItem('icy-refresh-token')
     localStorage.removeItem('icy-user')
     dispatch({ type: 'LOGOUT' })
-    toast.success('Logged out successfully')
+    toast.success('Signed out cleanly')
   }
 
   return (

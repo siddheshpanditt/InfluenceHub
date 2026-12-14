@@ -373,6 +373,13 @@ const AppShell = ({ children }) => {
                     <p className="text-[11px] text-zinc-500 truncate">{user?.email}</p>
                   </div>
                   <Link
+                    to="/"
+                    onClick={() => setShowProfile(false)}
+                    className="block px-3 py-2 text-xs text-zinc-700 hover:bg-zinc-50 border-b border-zinc-100"
+                  >
+                    Main Landing Page
+                  </Link>
+                  <Link
                     to="/settings"
                     onClick={() => setShowProfile(false)}
                     className="block px-3 py-2 text-xs text-zinc-700 hover:bg-zinc-50"

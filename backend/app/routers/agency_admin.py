@@ -29,7 +29,7 @@ async def list_agency_clients(
     db = await get_db()
     query: Dict[str, Any] = {}
     if current_user.get("userType") != "admin":
-        query = {"$or": [{"agency_id": current_user["id"]}, {"agency_id": "demo-agency-1"}]}
+        query = {"agency_id": current_user["id"]}
     clients = await db["agency_clients"].find(query, {"_id": 0}).sort("created_at", -1).to_list(length=100)
     return {"success": True, "data": clients}
 

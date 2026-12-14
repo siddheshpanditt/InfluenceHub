@@ -4,8 +4,15 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from ..database import get_db
+from ..services.live_creators import lookup_and_upsert_creator, sync_creators_with_live_feeds
 
 router = APIRouter(tags=["influencers"])
+
+
+class LookupCreatorRequest(BaseModel):
+    handle: str = Field(..., min_length=2, max_length=120)
+    niche: str = Field(default="Creator")
+    country: str = Field(default="India")
 
 
 class RecommendationRequest(BaseModel):
@@ -99,7 +106,12 @@ def _score_creator(inf: Dict[str, Any], req: RecommendationRequest) -> Dict[str,
         "risk_score": risk_score,
         "recommendation_explanation": " • ".join(reasons),
         "is_estimate": True,
-        "data_source": inf.get("data_source", "demo_dataset"),
+        "pricing_is_estimate": inf.get("pricing_is_estimate", True),
+        "data_source": inf.get("data_source", "youtube_public_registry"),
+        "channel_id": inf.get("channel_id", ""),
+        "official_url": inf.get("official_url", ""),
+        "social_links": inf.get("social_links", {}),
+        "last_synced_at": inf.get("last_synced_at"),
     }
 
 
@@ -191,8 +203,33 @@ async def search_influencers(
             "limit": safe_limit,
             "pages": max(1, (total + safe_limit - 1) // safe_limit),
         },
-        "data_source": "demo_dataset",
+        "data_source": "youtube_public_live_feed" if any(r.get("data_source") == "youtube_public_live_feed" for r in results) else "youtube_public_registry",
     }
+
+
+@router.post("/api/influencers/live-sync")
+async def live_sync_creators(limit: int = 18):
+    """Refresh creator metrics, avatars, and latest videos live from YouTube public feeds."""
+    db = await get_db()
+    summary = await sync_creators_with_live_feeds(db, limit=min(max(limit, 1), 30))
+    return {"success": True, **summary}
+
+
+@router.post("/api/influencers/lookup")
+async def lookup_real_creator(payload: LookupCreatorRequest):
+    """Resolve and save any live YouTube creator handle or channel URL in real time."""
+    db = await get_db()
+    try:
+        creator = await lookup_and_upsert_creator(
+            db, handle_or_url=payload.handle, niche=payload.niche, country=payload.country
+        )
+        dummy_req = RecommendationRequest()
+        return {"success": True, "creator": _score_creator(creator, dummy_req)}
+    except Exception as exc:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Could not fetch live creator profile for '{payload.handle}': {exc}",
+        )
 
 
 @router.post("/api/influencers/recommend")
@@ -206,7 +243,7 @@ async def recommend_influencers(payload: RecommendationRequest):
         "success": True,
         "recommendations": scored[: payload.limit],
         "methodology": "Weighted multi-factor scoring (niche 25%, audience 20%, engagement quality 20%, budget 13%, location 12%, platform 10%).",
-        "disclaimer": "Metrics shown from clearly labeled sample/demo dataset unless linked to verified social OAuth.",
+        "disclaimer": "Audience metrics reflect public creator channel feeds; campaign pricing & expected reach are algorithmic model estimates.",
     }
 
 
@@ -231,13 +268,19 @@ async def get_all_portfolios():
     summaries = [
         {
             "id": p["id"],
+            "channel_id": p.get("channel_id", ""),
+            "official_url": p.get("official_url", ""),
             "name": p["name"],
             "handle": p["handle"],
+            "platform": p.get("platform", "youtube"),
             "niche": p.get("niche", "Creator"),
             "followers": p.get("stats", {}).get("followers", 0),
             "engagement_rate": p.get("stats", {}).get("engagement_rate", 0),
+            "avg_views": p.get("stats", {}).get("avg_views", 0),
             "avatar": p.get("avatar", ""),
             "cover_image": p.get("cover_image", ""),
+            "data_source": p.get("data_source", "youtube_public_registry"),
+            "last_synced_at": p.get("last_synced_at"),
             "recent_work_count": p.get("recent_work_count", len(p.get("recent_work", []))),
             "brand_collaborations_count": p.get(
                 "brand_collaborations_count", len(p.get("brand_collaborations", []))

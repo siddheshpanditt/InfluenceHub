@@ -1,7 +1,8 @@
 import React, { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Mail, Lock, Eye, EyeOff, Camera, Star } from 'lucide-react'
+import { Mail, Lock, Eye, EyeOff, Camera, ArrowRight } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
+import AuthHeader from '../components/Layout/AuthHeader'
 
 const CreatorLogin = () => {
   const [formData, setFormData] = useState({ email: '', password: '' })
@@ -11,56 +12,60 @@ const CreatorLogin = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    const success = await login(formData.email, formData.password, 'influencer')
-    if (success) navigate('/influencer-dashboard')
+    const user = await login(formData.email.trim(), formData.password, 'influencer')
+    if (user) {
+      navigate(user.userType === 'company' ? '/company-dashboard' : '/influencer-dashboard', { replace: true })
+    }
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 theme-gradient">
-      <div className="w-full max-w-md">
-        <div className="modern-card p-6">
+    <div className="min-h-screen bg-zinc-50 flex flex-col">
+      <AuthHeader rightLinkTo="/creator-register" rightLinkLabel="Join as Creator" />
+
+      <div className="flex-1 flex items-center justify-center px-4 py-12">
+        <div className="w-full max-w-md bg-white border border-zinc-200 rounded-2xl p-6 sm:p-8 shadow-sm">
           <div className="text-center mb-6">
-            <div className="w-16 h-16 bg-gradient-to-r from-pink-500 to-purple-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
-              <Camera className="w-8 h-8 text-white" />
+            <div className="w-12 h-12 bg-indigo-600 text-white rounded-xl flex items-center justify-center mx-auto mb-4">
+              <Camera className="w-6 h-6" />
             </div>
-            <h1 className="text-2xl font-bold text-slate-900 mb-2">Creator Login</h1>
-            <p className="text-slate-600">Sign in to your creator account</p>
+            <h1 className="text-2xl font-semibold text-zinc-950 mb-1.5">Creator Portal Login</h1>
+            <p className="text-sm text-zinc-600">Sign in to manage brand briefs, deliverables, and payouts</p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-slate-700 font-medium mb-2">Email</label>
+              <label className="block text-zinc-700 font-medium text-xs mb-1.5">Email</label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-500 w-5 h-5" />
+                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 w-4 h-4" />
                 <input
                   type="email"
                   required
                   value={formData.email}
-                  onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, email: e.target.value }))}
                   className="input-field pl-10"
-                  placeholder="creator@example.com"
+                  placeholder="creator@domain.com"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-slate-700 font-medium mb-2">Password</label>
+              <label className="block text-zinc-700 font-medium text-xs mb-1.5">Password</label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-500 w-5 h-5" />
+                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 w-4 h-4" />
                 <input
                   type={showPassword ? 'text' : 'password'}
                   required
                   value={formData.password}
-                  onChange={(e) => setFormData(prev => ({ ...prev, password: e.target.value }))}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, password: e.target.value }))}
                   className="input-field pl-10 pr-10"
                   placeholder="Enter your password"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-500"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400"
                 >
-                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
             </div>
@@ -68,34 +73,26 @@ const CreatorLogin = () => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-600 hover:to-purple-700 text-white font-medium py-3 px-4 rounded-lg transition-all duration-200"
+              className="w-full btn-primary py-2.5 gap-2"
             >
-              {loading ? 'Signing In...' : 'Sign In as Creator'}
+              <span>{loading ? 'Signing In...' : 'Sign In as Creator'}</span>
+              <ArrowRight className="w-4 h-4" />
             </button>
           </form>
 
-          <div className="mt-6 text-center">
-            <p className="text-slate-600">
-              New creator? <Link to="/creator-register" className="text-purple-600 font-semibold hover:text-purple-700">Join ICY</Link>
+          <div className="mt-6 pt-5 border-t border-zinc-200/80 text-center space-y-2 text-xs text-zinc-600">
+            <p>
+              New creator?{' '}
+              <Link to="/creator-register" className="text-indigo-600 font-semibold hover:underline">
+                Create Creator Account
+              </Link>
             </p>
-          </div>
-
-          <div className="mt-4 text-center">
-            <p className="text-slate-600 text-sm">
-              Looking for brand login? <Link to="/login" className="text-blue-600 font-semibold hover:text-blue-700">Brand Login</Link>
+            <p>
+              Looking for Brand / Agency login?{' '}
+              <Link to="/login" className="text-zinc-950 font-semibold hover:underline">
+                Workspace Login
+              </Link>
             </p>
-          </div>
-
-          <div className="mt-6 p-4 bg-gradient-to-r from-purple-50 to-pink-50 rounded-lg border border-purple-200">
-            <div className="flex items-center space-x-2 mb-2">
-              <Star className="w-4 h-4 text-purple-600" />
-              <span className="text-purple-700 font-medium text-sm">Creator Benefits</span>
-            </div>
-            <ul className="text-purple-600 text-xs space-y-1">
-              <li>• Get discovered by top brands</li>
-              <li>• Manage collaboration requests</li>
-              <li>• Track your performance metrics</li>
-            </ul>
           </div>
         </div>
       </div>
