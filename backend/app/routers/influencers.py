@@ -363,4 +363,14 @@ async def get_influencer_portfolio(influencer_id: str):
     portfolio = await db["portfolios"].find_one({"id": influencer_id}, {"_id": 0})
     if not portfolio:
         raise HTTPException(status_code=404, detail="Portfolio not found")
+    creator = await db["influencers"].find_one({"id": influencer_id}, {"_id": 0})
+    if creator:
+        if not portfolio.get("contact_email") and creator.get("contact_email"):
+            portfolio["contact_email"] = creator["contact_email"]
+        if not portfolio.get("instagram_handle") and creator.get("instagram_handle"):
+            portfolio["instagram_handle"] = creator["instagram_handle"]
+        if not portfolio.get("social_links") and creator.get("social_links"):
+            portfolio["social_links"] = creator["social_links"]
+        if not portfolio.get("location") and creator.get("location"):
+            portfolio["location"] = creator["location"]
     return {"success": True, "data": portfolio}

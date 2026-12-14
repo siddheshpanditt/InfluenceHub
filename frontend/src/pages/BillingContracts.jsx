@@ -132,51 +132,68 @@ const BillingContracts = () => {
               <h2 className="text-xl font-bold text-slate-900">Creator Contracts ({contracts.length})</h2>
             </div>
             <div className="space-y-4">
-              {contracts.map((c) => (
-                <div key={c.id} className="p-4 rounded-xl border border-slate-200 space-y-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <h3 className="font-bold text-slate-900">{c.campaign_name}</h3>
-                      <p className="text-xs text-slate-500">
-                        {c.brand_name} ↔ {c.influencer_name}
-                      </p>
-                    </div>
-                    <span
-                      className={`px-2.5 py-1 rounded-full text-xs font-medium ${
-                        c.status === 'signed'
-                          ? 'bg-emerald-100 text-emerald-700'
-                          : 'bg-amber-100 text-amber-700'
-                      }`}
-                    >
-                      {c.status.replace('_', ' ')}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-600 leading-relaxed bg-slate-50 p-3 rounded-lg">{c.terms}</p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {c.deliverables?.map((d, i) => (
-                      <span key={i} className="text-xs px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">
-                        {d}
-                      </span>
-                    ))}
-                  </div>
-                  <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-sm">
-                    <span className="font-bold text-slate-900 tabular-nums">
-                      {formatCurrency(c.amount || 0)}
-                    </span>
-                    {c.status !== 'signed' ? (
-                      <button
-                        onClick={() => handleSignContract(c.id)}
-                        className="px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-xs font-semibold hover:bg-indigo-700 flex items-center space-x-1"
-                      >
-                        <CheckCircle className="w-3.5 h-3.5" />
-                        <span>Sign Digitally</span>
-                      </button>
-                    ) : (
-                      <span className="text-xs text-emerald-600 font-semibold">✓ Executed by both parties</span>
-                    )}
-                  </div>
+              {contracts.length === 0 ? (
+                <div className="p-6 text-center rounded-xl border border-dashed border-slate-200 bg-slate-50">
+                  <p className="text-sm font-medium text-slate-700">No contracts yet</p>
+                  <p className="text-xs text-slate-500 mt-1">
+                    {user?.userType === 'influencer'
+                      ? 'Brand collaboration contracts shared with you will appear here for digital e-sign.'
+                      : 'Click "New Contract" above to generate an AI-assisted creator agreement.'}
+                  </p>
                 </div>
-              ))}
+              ) : (
+                contracts.map((c) => {
+                  const isCreator = user?.userType === 'influencer'
+                  const signedByMe = isCreator ? Boolean(c.influencer_signed) : Boolean(c.brand_signed)
+                  return (
+                    <div key={c.id} className="p-4 rounded-xl border border-slate-200 space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <h3 className="font-bold text-slate-900">{c.campaign_name}</h3>
+                          <p className="text-xs text-slate-500">
+                            {c.brand_name} ↔ {c.influencer_name}
+                          </p>
+                        </div>
+                        <span
+                          className={`px-2.5 py-1 rounded-full text-xs font-medium ${
+                            c.status === 'signed'
+                              ? 'bg-emerald-100 text-emerald-700'
+                              : 'bg-amber-100 text-amber-700'
+                          }`}
+                        >
+                          {c.status.replace('_', ' ')}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-600 leading-relaxed bg-slate-50 p-3 rounded-lg">{c.terms}</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {c.deliverables?.map((d, i) => (
+                          <span key={i} className="text-xs px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">
+                            {d}
+                          </span>
+                        ))}
+                      </div>
+                      <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-sm">
+                        <span className="font-bold text-slate-900 tabular-nums">
+                          {formatCurrency(c.amount || 0)}
+                        </span>
+                        {c.status === 'signed' ? (
+                          <span className="text-xs text-emerald-600 font-semibold">✓ Executed by both parties</span>
+                        ) : signedByMe ? (
+                          <span className="text-xs text-amber-700 font-semibold">✓ Signed by You (Awaiting Counterparty)</span>
+                        ) : (
+                          <button
+                            onClick={() => handleSignContract(c.id)}
+                            className="px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-xs font-semibold hover:bg-indigo-700 flex items-center space-x-1"
+                          >
+                            <CheckCircle className="w-3.5 h-3.5" />
+                            <span>Sign Digitally</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )
+                })
+              )}
             </div>
           </div>
 
@@ -220,7 +237,7 @@ const BillingContracts = () => {
                       <p className="font-bold text-slate-900 tabular-nums">{formatCurrency(inv.total || 0)}</p>
                     </div>
                   </div>
-                  {inv.status === 'pending' && (
+                  {inv.status === 'pending' && user?.userType !== 'influencer' && (
                     <div className="flex gap-2">
                       <button
                         onClick={() => handleSandboxCheckout(inv.id, 'razorpay')}
@@ -235,6 +252,9 @@ const BillingContracts = () => {
                         Stripe Sandbox
                       </button>
                     </div>
+                  )}
+                  {inv.status === 'pending' && user?.userType === 'influencer' && (
+                    <p className="text-xs text-slate-500">Awaiting Brand payout settlement</p>
                   )}
                 </div>
               ))}

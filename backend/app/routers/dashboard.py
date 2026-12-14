@@ -168,12 +168,25 @@ async def get_analytics_overview():
 
     campaign_performance = [
         {
-            "name": c.get("name", "Campaign")[:22],
+            "name": c.get("name", "Campaign")[:48],
             "impressions": c.get("reach", 40000),
             "clicks": max(500, int(c.get("reach", 40000) * 0.05)),
             "conversions": max(20, int(c.get("reach", 40000) * 0.0025)),
         }
         for c in campaigns[:6]
+    ]
+
+    sorted_creators = sorted(
+        influencers, key=lambda x: float(x.get("engagement_rate", 0) or 0), reverse=True
+    )[:5]
+    top_creators = [
+        {
+            "name": inf.get("name", "Creator"),
+            "followers": inf.get("followers", 0),
+            "engagement": round(float(inf.get("engagement_rate", 0) or 0), 2),
+            "roi": round(max(120, float(inf.get("engagement_rate", 4.0) or 4.0) * 65)),
+        }
+        for inf in sorted_creators
     ]
 
     platform_counts: Dict[str, int] = {}
@@ -207,6 +220,7 @@ async def get_analytics_overview():
             "confirmed_collaborations": confirmed_collaborations,
             "campaign_performance": campaign_performance,
             "platform_distribution": platform_distribution,
+            "top_creators": top_creators,
             "engagement_trends": [
                 {"name": "Jan", "engagement": 4.2, "reach": 25000, "impressions": 45000},
                 {"name": "Feb", "engagement": 4.8, "reach": 32000, "impressions": 58000},

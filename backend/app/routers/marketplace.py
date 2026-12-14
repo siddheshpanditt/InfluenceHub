@@ -69,10 +69,40 @@ async def create_marketplace_brand(
 
 @router.get("/influencers")
 async def get_marketplace_influencers():
-    """Get available creators listed in the marketplace from MongoDB."""
+    """Get available verified creators in the marketplace from MongoDB with INR rate estimates."""
     db = await get_db()
-    influencers = await db["marketplace_influencers"].find({}, {"_id": 0}).to_list(length=100)
-    return {"success": True, "data": influencers}
+    custom_entries = await db["marketplace_influencers"].find({}, {"_id": 0}).to_list(length=50)
+    verified = await db["influencers"].find({}, {"_id": 0}).sort("followers", -1).to_list(length=30)
+
+    seen_ids = {c.get("id") for c in custom_entries}
+    merged = list(custom_entries)
+    for inf in verified:
+        if inf.get("id") in seen_ids:
+            continue
+        followers = int(inf.get("followers", 0) or 0)
+        est_min = max(3500, min(250000, round((followers / 1000) * 180 / 500) * 500))
+        est_max = max(est_min + 2500, round(est_min * 1.8 / 500) * 500)
+        merged.append(
+            {
+                "id": inf["id"],
+                "name": inf.get("name", "Creator"),
+                "handle": inf.get("handle", "@creator"),
+                "platform": inf.get("platform", "youtube"),
+                "niche": inf.get("niche", "Creator"),
+                "location": inf.get("location") or inf.get("country", "India"),
+                "followers": followers,
+                "engagement_rate": round(float(inf.get("engagement_rate", 4.2) or 4.2), 2),
+                "bio": inf.get("bio")
+                or f"Verified {inf.get('niche', 'Digital')} creator sharing engaging content for {inf.get('country', 'India')} audiences.",
+                "avatar": inf.get("avatar", ""),
+                "contact_email": inf.get("contact_email"),
+                "official_url": inf.get("official_url", ""),
+                "rate": f"₹{est_min:,} - ₹{est_max:,} / deliverable",
+                "verified": True,
+                "available": True,
+            }
+        )
+    return {"success": True, "data": merged}
 
 
 @router.post("/apply")
@@ -145,7 +175,7 @@ async def update_application_status(app_id: str, payload: ApplicationStatusUpdat
             "brand": app_doc.get("brand_name", "Brand Partner"),
             "campaign": app_doc.get("campaign_type", "Marketplace Collaboration"),
             "status": "active",
-            "payment": 1500,
+            "payment": 15000,
             "deliverables": ["1 Reel", "2 Stories"],
             "deadline": "2027-01-31",
             "engagement_target": 25000,

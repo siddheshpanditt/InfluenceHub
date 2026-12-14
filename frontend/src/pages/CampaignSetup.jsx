@@ -266,6 +266,7 @@ const CampaignSetup = () => {
                     className="input-field"
                   >
                     <option value="">Any Location</option>
+                    <option value="india">India</option>
                     <option value="global">Global</option>
                     <option value="us">United States</option>
                     <option value="uk">United Kingdom</option>
@@ -401,9 +402,9 @@ const CampaignSetup = () => {
               Previous
             </button>
             {currentStep < 4 ? (
-              <button type="button" onClick={nextStep} className="btn-primary">Next</button>
+              <button key="next-step-btn" type="button" onClick={nextStep} className="btn-primary">Next</button>
             ) : (
-              <button type="submit" disabled={loading} className="btn-primary disabled:opacity-50">
+              <button key="submit-setup-btn" type="button" onClick={handleSubmit} disabled={loading} className="btn-primary disabled:opacity-50">
                 {loading ? 'Analyzing...' : 'Start AI Discovery'}
               </button>
             )}

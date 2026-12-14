@@ -20,8 +20,16 @@ const ReportsPage = () => {
 
   const exportCSV = () => {
     const rows = [
-      ['Campaign', 'Status', 'Budget', 'Spent', 'Reach', 'Engagement', 'ROI'],
-      ...campaigns.map((c) => [c.name, c.status, c.budget, c.spent, c.reach, c.engagement, c.roi])
+      ['Campaign', 'Status', 'Budget (INR)', 'Spent (INR)', 'Reach', 'Engagement', 'ROI'],
+      ...campaigns.map((c) => [
+        `"${String(c.name || '').replace(/"/g, '""')}"`,
+        c.status,
+        c.budget,
+        c.spent,
+        c.reach,
+        c.engagement,
+        c.roi
+      ])
     ]
     const csv = rows.map((r) => r.join(',')).join('\n')
     const blob = new Blob([csv], { type: 'text/csv' })
@@ -62,11 +70,19 @@ const ReportsPage = () => {
         badge={<Badge variant="neutral">CSV &amp; PDF Ready</Badge>}
         actions={
           <>
-            <button onClick={exportCSV} className="btn-secondary gap-1.5">
+            <button
+              onClick={exportCSV}
+              disabled={loading || campaigns.length === 0}
+              className="btn-secondary gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
               <Download className="w-4 h-4" />
               <span>Export CSV</span>
             </button>
-            <button onClick={exportPDF} className="btn-primary gap-1.5">
+            <button
+              onClick={exportPDF}
+              disabled={loading || campaigns.length === 0}
+              className="btn-primary gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
               <FileBarChart className="w-4 h-4" />
               <span>Export PDF</span>
             </button>

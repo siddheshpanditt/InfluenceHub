@@ -156,6 +156,54 @@ async def seed_database(db: Any) -> None:
     # Remove legacy synthetic/dummy influencer fixtures
     await db["influencers"].delete_many({"id": {"$regex": r"^([0-9]+|inf_[0-9]+)$"}})
     await db["portfolios"].delete_many({"id": {"$regex": r"^([0-9]+|inf_[0-9]+)$"}})
+    await db["marketplace_influencers"].delete_many({"id": {"$regex": r"^[0-9]+$"}})
+
+    # Upgrade legacy USD / 2024 marketplace_brands samples to current INR D2C briefs
+    legacy_brands = [
+        {
+            "id": "1",
+            "name": "EcoBeauty India",
+            "industry": "Beauty & Skincare",
+            "budget_range": "₹20,000 - ₹65,000",
+            "requirements": "15K+ followers, Beauty & Skincare creators",
+            "description": "Clean botanical skincare launch across YouTube Shorts & Instagram Reels in Tier-1/2 India.",
+            "campaign_type": "Product Review + Reel",
+            "deadline": "2027-02-28",
+            "logo": "https://images.unsplash.com/photo-1556228578-8c89e6adf883?w=160&h=160&fit=crop",
+            "status": "active",
+        },
+        {
+            "id": "2",
+            "name": "TechFlow Consumer Tech",
+            "industry": "Technology",
+            "budget_range": "₹40,000 - ₹1,50,000",
+            "requirements": "25K+ followers, Tech & Gadget reviewers",
+            "description": "Flagship ANC earbuds & productivity hardware deep-dive reviews in English or Hinglish.",
+            "campaign_type": "Dedicated Review Video",
+            "deadline": "2027-03-15",
+            "logo": "https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=160&h=160&fit=crop",
+            "status": "active",
+        },
+        {
+            "id": "3",
+            "name": "FitLife Nutrition IN",
+            "industry": "Health & Fitness",
+            "budget_range": "₹15,000 - ₹45,000",
+            "requirements": "10K+ followers, Fitness & Lifestyle creators",
+            "description": "Plant protein & daily wellness challenge campaigns for Indian fitness communities.",
+            "campaign_type": "Brand Ambassador",
+            "deadline": "2027-03-31",
+            "logo": "https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=160&h=160&fit=crop",
+            "status": "active",
+        },
+    ]
+    for lb in legacy_brands:
+        await db["marketplace_brands"].update_one(
+            {"id": lb["id"], "$or": [{"budget_range": {"$regex": r"^\$"}}, {"deadline": {"$regex": r"^2024-"}}]},
+            {"$set": lb},
+        )
+    if await db["marketplace_brands"].count_documents({}) == 0:
+        await db["marketplace_brands"].insert_many([dict(lb) for lb in legacy_brands])
 
     # Upsert verified original creators without overwriting fresher live-synced metrics
     for raw_inf in VERIFIED_CREATORS:

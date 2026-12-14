@@ -189,12 +189,7 @@ ${platformData.map(p => `- ${p.name}: ${p.value}%`).join('\n')}
   const platformData = analytics?.platform_distribution || []
   const campaignPerformance = analytics?.campaign_performance || []
 
-  const influencerPerformance = [
-    { name: 'Emma J.', followers: 45200, engagement: 4.2, roi: 285 },
-    { name: 'Sam W.', followers: 125000, engagement: 3.8, roi: 320 },
-    { name: 'Jessica B.', followers: 28400, engagement: 5.1, roi: 410 },
-    { name: 'Alex C.', followers: 89000, engagement: 4.5, roi: 365 }
-  ]
+  const influencerPerformance = analytics?.top_creators || []
 
   const StatCard = ({ title, value, change, icon: Icon, color = 'purple' }) => (
     <motion.div
@@ -377,17 +372,18 @@ ${platformData.map(p => `- ${p.name}: ${p.value}%`).join('\n')}
                 <Pie
                   data={platformData}
                   cx="50%"
-                  cy="50%"
-                  outerRadius={100}
+                  cy="45%"
+                  outerRadius={88}
                   fill="#8884d8"
                   dataKey="value"
-                  label={({ name, value }) => `${name}: ${value}%`}
+                  label={({ value }) => `${value}%`}
                 >
                   {platformData.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={entry.color} />
                   ))}
                 </Pie>
-                <Tooltip />
+                <Tooltip formatter={(v) => `${v}%`} />
+                <Legend verticalAlign="bottom" height={32} />
               </PieChart>
             </ResponsiveContainer>
           </ChartCard>
@@ -450,19 +446,27 @@ ${platformData.map(p => `- ${p.name}: ${p.value}%`).join('\n')}
                   </tr>
                 </thead>
                 <tbody>
-                  {campaignPerformance.map((campaign, index) => (
-                    <tr key={index} className="border-b border-slate-100">
-                      <td className="py-3 text-sm text-slate-900">{campaign.name}</td>
-                      <td className="py-3">
-                        <span className="px-2 py-1 bg-green-100 text-green-700 rounded-full text-xs">
-                          Active
-                        </span>
-                      </td>
-                      <td className="py-3 text-sm font-semibold text-slate-900">
-                        {((campaign.conversions / campaign.impressions) * 100).toFixed(2)}%
+                  {campaignPerformance.length === 0 ? (
+                    <tr>
+                      <td colSpan={3} className="py-6 text-center text-sm text-slate-500">
+                        No campaigns recorded yet.
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    campaignPerformance.map((campaign, index) => (
+                      <tr key={index} className="border-b border-slate-100">
+                        <td className="py-3 pr-3 text-sm text-slate-900 font-medium">{campaign.name}</td>
+                        <td className="py-3">
+                          <span className="px-2 py-1 bg-green-100 text-green-700 rounded-full text-xs">
+                            Active
+                          </span>
+                        </td>
+                        <td className="py-3 text-sm font-semibold text-slate-900">
+                          {campaign.impressions ? ((campaign.conversions / campaign.impressions) * 100).toFixed(2) : '0.00'}%
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>

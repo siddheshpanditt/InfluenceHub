@@ -16,9 +16,15 @@ const MessageSection = ({ influencer }) => {
     collaboration_type: 'partnership'
   })
   const [generatedMessage, setGeneratedMessage] = useState('')
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(influencer?.contact_email || '')
   const [loading, setLoading] = useState(false)
   const [sending, setSending] = useState(false)
+
+  useEffect(() => {
+    if (influencer?.contact_email) {
+      setEmail(influencer.contact_email)
+    }
+  }, [influencer?.contact_email])
 
   const generateMessage = async () => {
     if (!formData.brand_name) {
@@ -155,7 +161,7 @@ const MessageSection = ({ influencer }) => {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent text-sm"
-              placeholder="influencer@example.com"
+              placeholder="creator-business@gmail.com"
             />
           </div>
 
@@ -376,27 +382,36 @@ const PortfolioDetail = () => {
             >
               <h2 className="text-2xl font-bold text-slate-900 mb-6">Notable Brand Partnerships</h2>
               <div className="space-y-3">
-                {(portfolio.brand_collaborations || []).map((collab, index) => {
-                  const isObj = typeof collab === 'object' && collab !== null
-                  return (
-                    <div key={index} className="flex items-center justify-between p-4 bg-slate-50 rounded-xl">
-                      <div className="flex items-center space-x-4">
-                        <div className="w-10 h-10 bg-zinc-900 rounded-xl flex items-center justify-center shrink-0">
-                          <Award className="w-5 h-5 text-white" />
+                {(portfolio.brand_collaborations || []).length === 0 ? (
+                  <div className="p-5 bg-slate-50 rounded-xl border border-dashed border-slate-200 text-center">
+                    <p className="text-sm font-medium text-slate-700">No public brand partnerships indexed yet</p>
+                    <p className="text-xs text-slate-500 mt-1">
+                      Verified collaborations appear here automatically as campaigns complete or public sponsorship tags are synced.
+                    </p>
+                  </div>
+                ) : (
+                  (portfolio.brand_collaborations || []).map((collab, index) => {
+                    const isObj = typeof collab === 'object' && collab !== null
+                    return (
+                      <div key={index} className="flex items-center justify-between p-4 bg-slate-50 rounded-xl">
+                        <div className="flex items-center space-x-4">
+                          <div className="w-10 h-10 bg-zinc-900 rounded-xl flex items-center justify-center shrink-0">
+                            <Award className="w-5 h-5 text-white" />
+                          </div>
+                          <div>
+                            <h3 className="font-semibold text-slate-900">{isObj ? collab.brand : collab}</h3>
+                            <p className="text-slate-600 text-xs">{isObj ? collab.campaign : 'Publicly noted brand partnership'}</p>
+                          </div>
                         </div>
-                        <div>
-                          <h3 className="font-semibold text-slate-900">{isObj ? collab.brand : collab}</h3>
-                          <p className="text-slate-600 text-xs">{isObj ? collab.campaign : 'Publicly noted brand partnership'}</p>
-                        </div>
+                        {isObj && collab.reach && (
+                          <div className="text-right">
+                            <div className="font-semibold text-slate-900 text-sm">{collab.reach}</div>
+                          </div>
+                        )}
                       </div>
-                      {isObj && collab.reach && (
-                        <div className="text-right">
-                          <div className="font-semibold text-slate-900 text-sm">{collab.reach}</div>
-                        </div>
-                      )}
-                    </div>
-                  )
-                })}
+                    )
+                  })
+                )}
               </div>
             </motion.div>
           </div>

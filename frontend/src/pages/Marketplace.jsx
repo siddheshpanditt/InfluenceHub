@@ -141,6 +141,21 @@ const Marketplace = () => {
       (selectedCategory === 'all' || influencer.niche.toLowerCase().includes(selectedCategory))
   )
 
+  const SafeAvatar = ({ src, alt, className }) => {
+    const [failed, setFailed] = useState(!src)
+    if (failed || !src) {
+      return (
+        <div
+          className={`${className} bg-zinc-900 text-white flex items-center justify-center font-bold text-sm select-none`}
+          aria-label={alt}
+        >
+          {(alt || 'C').slice(0, 2).toUpperCase()}
+        </div>
+      )
+    }
+    return <img src={src} alt={alt} onError={() => setFailed(true)} className={className} />
+  }
+
   const BrandCard = ({ brand }) => (
     <motion.div
       layout
@@ -151,7 +166,7 @@ const Marketplace = () => {
     >
       <div className="flex items-start justify-between gap-3 mb-4">
         <div className="flex items-center space-x-3 sm:space-x-4 min-w-0">
-          <img
+          <SafeAvatar
             src={brand.logo}
             alt={brand.name}
             className="w-12 h-12 rounded-xl object-cover shrink-0"
@@ -225,7 +240,7 @@ const Marketplace = () => {
         <div className="flex items-start justify-between gap-3 mb-4">
           <div className="flex items-center space-x-3 sm:space-x-4 min-w-0">
             <div className="relative shrink-0">
-              <img
+              <SafeAvatar
                 src={influencer.avatar}
                 alt={influencer.name}
                 className="w-12 h-12 rounded-full object-cover"
