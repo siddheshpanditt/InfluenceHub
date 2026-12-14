@@ -5,7 +5,6 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
-  BarChart3,
   Building2,
   Megaphone,
   Check,
@@ -13,9 +12,10 @@ import {
   ChevronUp,
   Layers,
   CreditCard,
-  Globe,
   ExternalLink,
   Youtube,
+  Instagram,
+  Mail,
   IndianRupee,
   Video,
   FileText,
@@ -24,158 +24,67 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { apiCall, formatNumber } from '../utils/api'
+import AutoPitchModal from '../components/AutoPitchModal'
 import Footer from '../components/Layout/Footer'
 
 const QUICK_CHIPS = [
-  'Tech Burner',
   'Dhruv Rathee',
-  'Sandeep Maheshwari',
   'MostlySane',
-  'Raj Shamani',
+  'Kusha Kapila',
+  'Tech Burner',
+  'Sandeep Maheshwari',
   'CarryMinati',
-  'Ankur Warikoo',
+  'Bhuvan Bam',
   'Physics Wallah'
 ]
 
-const SHOWCASE_FEATURES = [
+const WORKBENCH_MODULES = [
   {
-    id: 'search',
-    icon: Search,
-    title: 'Universal Real-Time Search',
-    desc: 'Search any creator by name, niche, or @handle across live YouTube public feeds and MongoDB.',
-    badge: 'Live YouTube Feeds',
-    metricA: { label: 'Data Freshness', value: 'Real-Time Sync' },
-    metricB: { label: 'Currency Standard', value: 'INR (₹) Native' },
-    bullets: [
-      'Resolves unindexed creators live from YouTube channel search',
-      'Displays verified Channel IDs (UC...) & clickable official links',
-      'Caches profiles & 5 latest video analytics into MongoDB Atlas'
-    ],
+    id: 'dual-search',
+    tag: '01 / DISCOVERY',
+    title: 'YouTube + Instagram Dual Detection',
+    desc: 'Every query resolves live public YouTube channels, checks linked Instagram handles from video descriptions & Wikidata, and filters Instagram profiles natively.',
     ctaTo: '/search'
   },
   {
-    id: 'fraud',
-    icon: ShieldCheck,
-    title: 'Authenticity & Fraud AI',
-    desc: 'Inspect engagement-to-scale consistency and recent upload variance before committing retainers.',
-    badge: 'Evidence-Backed',
-    metricA: { label: 'Confidence Rating', value: 'Up to 91%' },
-    metricB: { label: 'False Accusations', value: 'Safeguarded' },
-    bullets: [
-      'Audits MongoDB + live YouTube RSS upload consistency',
-      'Explicitly separates observed signals from estimates',
-      'Outputs Clear Risk Classification (Low / Moderate / Elevated)'
-    ],
-    ctaTo: '/ai-tools'
+    id: 'contact-extract',
+    tag: '02 / CONTACT INTEL',
+    title: 'Public Email & Gmail Extraction',
+    desc: 'Automatically scans creator video descriptions and bios for genuine public business/Gmail addresses—with direct 1-click Gmail compose links.',
+    ctaTo: '/search'
   },
   {
-    id: 'rate-card',
-    icon: IndianRupee,
-    title: 'Creator Rate Card (₹ INR)',
-    desc: 'Instant sponsorship pricing benchmarks for Shorts, Reels, 60s Integrations, Dedicated Videos & 18% GST.',
-    badge: 'Creator Monetization',
-    metricA: { label: 'Deliverable Formats', value: '4 Tiers' },
-    metricB: { label: 'Tax Ready', value: '18% GST Built-In' },
-    bullets: [
-      'India-calibrated CPM & category demand multipliers',
-      'Instant quote builder for 30-day paid usage rights',
-      'Helps creators negotiate fair brand deals cleanly'
-    ],
-    ctaTo: '/ai-tools'
-  },
-  {
-    id: 'script',
-    icon: Video,
-    title: 'Hinglish / English Script Studio',
-    desc: 'Generate scroll-stopping 3-second hooks, structured demo beats, and CTAs tailored for Indian audiences.',
-    badge: 'Creator Studio',
-    metricA: { label: 'Languages', value: 'Hinglish / EN / HI' },
-    metricB: { label: 'Structure', value: 'Hook → Value → CTA' },
-    bullets: [
-      'Ready-to-shoot 0–3s, 3–20s, and 20–30s script timelines',
-      'Platform-tuned for YouTube Shorts & Instagram Reels',
-      'One-click copy with curated regional hashtags'
-    ],
-    ctaTo: '/ai-tools'
-  },
-  {
-    id: 'campaigns',
-    icon: Megaphone,
-    title: '11-Stage Campaign Studio',
-    desc: 'Manage every campaign from Draft through Shortlisting, Contract e-Sign, Approvals, and Completed ROI.',
-    badge: 'Kanban + List',
-    metricA: { label: 'Workflow Stages', value: '11 Stages' },
-    metricB: { label: 'Approvals', value: 'Asset Links + Notes' },
-    bullets: [
-      'Drag-free single-click stage transitions synced to MongoDB',
-      'Creator deliverable link review & revision feedback loop',
-      'Real-time WebSocket notifications on every milestone'
-    ],
-    ctaTo: '/setup'
-  },
-  {
-    id: 'copilot',
-    icon: Sparkles,
-    title: 'DB-Connected AI Copilot',
-    desc: 'Query live MongoDB creators, compare budgets in INR, and draft campaigns with confirmation prompts.',
-    badge: 'Live DB Tooling',
-    metricA: { label: 'Tool Calls', value: 'Transparent' },
-    metricB: { label: 'Safety Gate', value: 'Ask Before Write' },
-    bullets: [
-      'Runs real database queries for creator matches & top ROI',
-      'Returns structured creator comparison & budget cards',
-      'Requires explicit user confirmation before writing records'
-    ],
+    id: 'auto-pitch',
+    tag: '03 / AI OUTREACH',
+    title: '1-Click Auto-Write Pitch Studio',
+    desc: 'Generates tailored collaboration proposals in Friendly, Professional, or Casual tones pre-filled with the creator’s channel topic and contact email.',
     ctaTo: '/copilot'
   },
   {
-    id: 'billing',
-    icon: CreditCard,
-    title: 'Contracts & Sandbox Billing',
-    desc: 'AI-drafted deliverables agreements, dual-party digital signatures, GST invoices & Sandbox Razorpay/Stripe.',
-    badge: 'ASCI/FTC Clauses',
-    metricA: { label: 'GST Calculation', value: 'Automated 18%' },
-    metricB: { label: 'Payment Mode', value: 'Sandbox Safe' },
-    bullets: [
-      'Dual signature tracking across Brand & Creator accounts',
-      'Milestone-based INR invoice breakdown',
-      'Explicit Sandbox checkouts with zero fake live charges'
-    ],
-    ctaTo: '/billing'
-  },
-  {
-    id: 'reports',
-    icon: FileText,
-    title: 'Executive Analytics & Exports',
-    desc: 'Track INR spend, reach, engagement trends, and download stakeholder-ready CSV & PDF reports.',
-    badge: 'CSV & PDF Ready',
-    metricA: { label: 'Charts', value: 'Live Recharts' },
-    metricB: { label: 'Agency Portal', value: 'Multi-Client' },
-    bullets: [
-      'Cross-campaign performance comparison & ROI attribution',
-      'Dedicated multi-client retainer center for agencies',
-      'One-click CSV export and formatted PDF generation'
-    ],
-    ctaTo: '/reports'
+    id: 'inr-studio',
+    tag: '04 / INDIA ECONOMY',
+    title: 'INR Rate Cards, GST Contracts & Billing',
+    desc: 'Sponsorship rate estimator, Hinglish script generator, 11-stage Kanban Campaign Studio, digital signatures, and 18% GST invoices strictly in ₹ INR.',
+    ctaTo: '/ai-tools'
   }
 ]
 
 const FAQS = [
   {
-    q: 'Can I search ANY real creator on InfluenceHub, even outside pre-loaded creators?',
-    a: 'Yes. Searching any creator name, topic, or @handle checks MongoDB first and automatically queries live YouTube channel results if needed—fetching their real Channel ID, avatar, subscriber count, recent video metrics, and clickable official URL cleanly without paid API keys.'
+    q: 'How does InfluenceHub find creators across both YouTube and Instagram?',
+    a: 'Live searches query YouTube public channel feeds and simultaneously inspect creator video descriptions plus the official Wikidata registry (P2003) to detect verified Instagram handles alongside YouTube IDs.'
   },
   {
-    q: 'Are budgets, creator payouts, and rate cards priced in Indian Rupees (₹ INR)?',
-    a: 'Yes. InfluenceHub defaults across dashboards, creator rate card calculators, ROI forecasters, campaign budgets, contracts, and 18% GST invoices to INR (₹) using Indian number formatting.'
+    q: 'Where do the Gmail / Business contact emails come from?',
+    a: 'Our backend scans publicly posted creator video descriptions and channel bios for genuine business emails (such as @gmail.com or management domains). We never invent fake placeholder emails if a creator does not publish one.'
   },
   {
-    q: 'How do Brand, Creator, Agency, and Admin experiences differ?',
-    a: 'Each profile gets its own tailored workspace navigation and AI tools: Brands get Creator Discovery, Campaign Studio, Copilot & ROI Forecasters; Creators get INR Rate Card Estimator, Hinglish/English Script AI, Deliverable Studio & Brief Marketplace; Agencies get multi-client retainer management.'
+    q: 'How does Auto-Write Pitch work after I search a creator?',
+    a: 'Clicking "Auto-Write Pitch" on any creator card opens an outreach composer pre-populated with that creator’s name, category, and detected email, automatically drafting a ready-to-send message via our AI generator with a direct Open in Gmail button.'
   },
   {
-    q: 'Are Razorpay and Stripe payments live or sandboxed?',
-    a: 'Checkout flows operate strictly in Sandbox Mode until you configure valid live merchant credentials in backend environment variables. No real financial charges are ever simulated.'
+    q: 'Are all rates, budgets, and invoices priced in Indian Rupees (₹)?',
+    a: 'Yes. Every dashboard, creator rate card estimator, ROI forecaster, contract draft, and 18% GST invoice defaults to INR (₹).'
   }
 ]
 
@@ -191,14 +100,13 @@ const Home = () => {
   const roleHome = getRoleHome(user?.userType)
 
   const [query, setQuery] = useState('')
-  const [platformFilter, setPlatformFilter] = useState('youtube')
+  const [platformFilter, setPlatformFilter] = useState('all')
   const [searchResults, setSearchResults] = useState([])
   const [searching, setSearching] = useState(false)
   const [hasSearched, setHasSearched] = useState(false)
-  const [activeFeatureIdx, setActiveFeatureIdx] = useState(0)
+  const [pitchCreator, setPitchCreator] = useState(null)
   const [openFaq, setOpenFaq] = useState(0)
 
-  // Load initial verified live creators on mount
   useEffect(() => {
     apiCall('/influencers?limit=6')
       .then((res) => {
@@ -209,48 +117,59 @@ const Home = () => {
       .catch(() => {})
   }, [])
 
-  const runLiveHeroSearch = async (searchText) => {
-    const clean = (searchText ?? query).trim()
-    if (!clean) return
-    setQuery(clean)
+  const runLiveSearch = async (overrideQuery, overridePlatform) => {
+    const qVal = (overrideQuery ?? query).trim()
+    const pVal = overridePlatform ?? platformFilter
     setSearching(true)
-    setHasSearched(true)
+    if (qVal) setHasSearched(true)
     try {
-      const res = await apiCall(
-        `/influencers?q=${encodeURIComponent(clean)}&platform=${encodeURIComponent(platformFilter)}&live_search=true&limit=6`
-      )
+      const params = new URLSearchParams()
+      if (qVal) {
+        params.append('q', qVal)
+        params.append('live_search', 'true')
+      }
+      if (pVal && pVal !== 'all') {
+        params.append('platform', pVal)
+      }
+      params.append('limit', '6')
+
+      const res = await apiCall(`/influencers?${params.toString()}`)
       if (res?.success) {
         setSearchResults(res.data || [])
       }
     } catch {
-      // keep existing items cleanly if transient network hiccup
+      // ignore transient network errors on initial preview
     } finally {
       setSearching(false)
     }
   }
 
-  const activeFeature = SHOWCASE_FEATURES[activeFeatureIdx] || SHOWCASE_FEATURES[0]
+  const featuredCreator = searchResults[0] || null
+  const featuredIg = featuredCreator?.social_links?.instagram || (featuredCreator?.instagram_handle ? `https://www.instagram.com/${featuredCreator.instagram_handle}/` : null)
+  const featuredYt = featuredCreator?.social_links?.youtube || featuredCreator?.official_url
 
   return (
-    <div className="min-h-screen bg-white text-zinc-950 overflow-x-hidden">
-      {/* Sticky Minimal SaaS Header */}
-      <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-zinc-200/80">
+    <div className="min-h-screen bg-[#F7F6F2] text-[#111214] overflow-x-hidden">
+      {/* Editorial Top Bar */}
+      <header className="sticky top-0 z-40 bg-[#F7F6F2]/90 backdrop-blur-md border-b border-[#E5E0D8]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link to="/" className="flex items-center space-x-2.5 shrink-0">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center font-bold text-xs shadow-xs">
+            <div className="w-8 h-8 rounded-lg bg-[#111214] text-[#F7F6F2] flex items-center justify-center font-mono font-bold text-xs">
               IH
             </div>
-            <span className="font-bold text-base sm:text-lg tracking-tight text-zinc-950">
-              InfluenceHub
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="font-bold text-base tracking-tight text-[#111214]">InfluenceHub</span>
+              <span className="hidden sm:inline font-mono text-[10px] px-2 py-0.5 rounded bg-[#EAE6DD] text-zinc-700">
+                INDIA // LIVE
+              </span>
+            </div>
           </Link>
 
-          <nav className="hidden lg:flex items-center space-x-6 text-sm font-medium text-zinc-600">
-            <a href="#live-discovery" className="hover:text-zinc-950 transition-colors">Live Search</a>
-            <a href="#platform-features" className="hover:text-zinc-950 transition-colors">Features</a>
-            <a href="#ai-spotlight" className="hover:text-zinc-950 transition-colors">AI Engine</a>
-            <a href="#pricing" className="hover:text-zinc-950 transition-colors">Pricing</a>
-            <Link to="/creator-register" className="text-blue-600 hover:text-blue-700 font-semibold transition-colors">
+          <nav className="hidden lg:flex items-center space-x-6 text-xs font-semibold uppercase tracking-wider text-zinc-600">
+            <a href="#atelier-search" className="hover:text-[#111214] transition-colors">Discovery</a>
+            <a href="#bento-architecture" className="hover:text-[#111214] transition-colors">Capabilities</a>
+            <a href="#pricing" className="hover:text-[#111214] transition-colors">INR Plans</a>
+            <Link to="/creator-register" className="text-[#EA580C] hover:text-[#C2410C] transition-colors">
               For Creators
             </Link>
           </nav>
@@ -259,7 +178,7 @@ const Home = () => {
             {isAuthenticated ? (
               <Link
                 to={roleHome}
-                className="bg-orange-500 hover:bg-orange-600 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-full shadow-sm transition-colors whitespace-nowrap inline-flex items-center gap-1.5"
+                className="bg-[#111214] hover:bg-zinc-800 text-white text-xs font-semibold px-4 py-2 rounded-xl transition-colors whitespace-nowrap inline-flex items-center gap-1.5"
               >
                 <span>Open Workspace</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -268,13 +187,13 @@ const Home = () => {
               <>
                 <Link
                   to="/login"
-                  className="text-blue-600 hover:text-blue-700 text-xs sm:text-sm font-semibold px-3 py-2 rounded-lg hover:bg-blue-50 transition-colors whitespace-nowrap"
+                  className="text-zinc-800 hover:text-black text-xs font-semibold px-3 py-2 rounded-xl hover:bg-[#EAE6DD] transition-colors whitespace-nowrap"
                 >
                   Log In
                 </Link>
                 <Link
                   to="/register"
-                  className="bg-orange-500 hover:bg-orange-600 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-full shadow-sm transition-colors whitespace-nowrap inline-flex items-center gap-1"
+                  className="bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-semibold px-4 py-2 rounded-xl shadow-xs transition-colors whitespace-nowrap inline-flex items-center gap-1"
                 >
                   <span>Start Free</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -285,402 +204,379 @@ const Home = () => {
         </div>
       </header>
 
-      {/* 1. Hero Section with Live AI Creator Search */}
-      <section id="live-discovery" className="saas-grid-bg border-b border-zinc-200/80">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-12 pb-16 sm:pt-16 sm:pb-20">
-          <div className="max-w-3xl mx-auto text-center">
-            <div className="inline-flex items-center space-x-2 px-3.5 py-1 rounded-full bg-white border border-indigo-200/90 text-xs font-medium text-zinc-700 shadow-xs mb-5">
-              <Sparkles className="w-3.5 h-3.5 text-blue-600" />
-              <span>AI-First Creator Search &amp; Intelligence • India INR Native</span>
-            </div>
+      {/* 1. Asymmetric Editorial Split Hero */}
+      <section id="atelier-search" className="border-b border-[#E5E0D8]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-14 lg:py-16">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+            {/* Left Column: Editorial Headline + Multi-Platform Search Dock */}
+            <div className="lg:col-span-7 space-y-6">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#EAE6DD] text-[#111214] font-mono text-[11px] font-semibold tracking-wide">
+                <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
+                <span>YOUTUBE + INSTAGRAM + EMAIL INTELLIGENCE</span>
+              </div>
 
-            <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight text-zinc-950 leading-[1.08] mb-5">
-              Creator Marketing, Powered by{' '}
-              <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-fuchsia-600 bg-clip-text text-transparent">
-                Intelligence.
-              </span>
-            </h1>
+              <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-[#111214] leading-[1.06]">
+                Find real creators, extract their <span className="text-[#EA580C] underline decoration-2 underline-offset-4">socials &amp; Gmail</span>, and auto-write pitches.
+              </h1>
 
-            <p className="text-base sm:text-lg text-zinc-600 leading-relaxed mb-8 max-w-2xl mx-auto">
-              Search any real Indian or global creator live, inspect engagement authenticity, estimate INR budgets, and run full-cycle campaigns in one workspace.
-            </p>
+              <p className="text-sm sm:text-base text-zinc-600 max-w-xl leading-relaxed">
+                Built for Indian brands and creators in <strong>₹ INR</strong>. Search any name or handle live to surface YouTube + Instagram links, publicly shared collaboration emails, and AI-written outreach in one screen.
+              </p>
 
-            {/* Prompt-Style Live Search Box */}
-            <form
-              onSubmit={(e) => {
-                e.preventDefault()
-                runLiveHeroSearch(query)
-              }}
-              className="max-w-2xl mx-auto p-[1.5px] rounded-2xl bg-gradient-to-r from-blue-500 via-indigo-500 to-pink-500 shadow-lg mb-5"
-            >
-              <div className="bg-white rounded-[14px] p-3 sm:p-4 text-left">
-                <input
-                  type="text"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search any real creator, topic, or @handle (e.g., Dhruv Rathee, Tech Burner, Comedy India)..."
-                  className="w-full text-sm sm:text-base text-zinc-900 placeholder:text-zinc-400 focus:outline-none bg-transparent pb-3"
-                />
-                <div className="flex items-center justify-between gap-2 pt-2 border-t border-zinc-100">
-                  <div className="inline-flex items-center bg-zinc-100 p-0.5 rounded-full text-xs">
+              {/* Tactile Search Dock */}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  runLiveSearch(query, platformFilter)
+                }}
+                className="bg-white border-2 border-[#111214] rounded-2xl p-3 sm:p-4 shadow-[4px_4px_0px_#111214] space-y-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFECE6] pb-2.5">
+                  <div className="inline-flex items-center gap-1 bg-[#F7F6F2] p-1 rounded-xl border border-[#E5E0D8] text-xs">
                     {[
-                      { id: 'youtube', label: 'YouTube Live' },
-                      { id: 'all', label: 'All Platforms' }
-                    ].map((p) => (
+                      { id: 'all', label: 'All (YT + IG)' },
+                      { id: 'youtube', label: 'YouTube' },
+                      { id: 'instagram', label: 'Instagram' }
+                    ].map((plat) => (
                       <button
-                        key={p.id}
+                        key={plat.id}
                         type="button"
-                        onClick={() => setPlatformFilter(p.id)}
-                        className={`px-3 py-1 rounded-full font-medium transition-colors ${
-                          platformFilter === p.id ? 'bg-white text-blue-600 shadow-xs' : 'text-zinc-600'
+                        onClick={() => {
+                          setPlatformFilter(plat.id)
+                          runLiveSearch(query, plat.id)
+                        }}
+                        className={`px-3 py-1 rounded-lg font-semibold transition-colors ${
+                          platformFilter === plat.id
+                            ? 'bg-[#111214] text-white'
+                            : 'text-zinc-600 hover:text-[#111214]'
                         }`}
                       >
-                        {p.label}
+                        {plat.label}
                       </button>
                     ))}
                   </div>
+                  <span className="font-mono text-[10px] text-zinc-500">FREE REAL-TIME LOOKUP</span>
+                </div>
 
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                  <input
+                    type="text"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Search any creator (e.g., MostlySane, Dhruv Rathee, Kusha Kapila)..."
+                    className="flex-1 text-sm sm:text-base text-[#111214] placeholder:text-zinc-400 focus:outline-none bg-transparent py-1.5"
+                  />
                   <button
                     type="submit"
                     disabled={searching}
-                    aria-label="Search real creators live"
-                    className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-semibold shadow-sm transition-all disabled:opacity-60"
+                    className="px-5 py-2.5 rounded-xl bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60 shrink-0"
                   >
                     {searching ? (
                       <>
-                        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                        <span>Searching Live...</span>
+                        <RefreshCw className="w-4 h-4 animate-spin" />
+                        <span>Searching...</span>
                       </>
                     ) : (
                       <>
-                        <Search className="w-3.5 h-3.5" />
-                        <span>Search Real Creators</span>
+                        <Search className="w-4 h-4" />
+                        <span>Search Live</span>
                       </>
                     )}
                   </button>
                 </div>
-              </div>
-            </form>
+              </form>
 
-            {/* Quick Discovery Chips */}
-            <div className="flex flex-wrap justify-center gap-2 max-w-2xl mx-auto mb-10">
-              {QUICK_CHIPS.map((chip) => (
-                <button
-                  key={chip}
-                  type="button"
-                  onClick={() => runLiveHeroSearch(chip)}
-                  className="px-3 py-1.5 rounded-full border border-blue-200 bg-blue-50/60 hover:bg-blue-100/80 text-blue-700 text-xs font-medium transition-colors"
-                >
-                  {chip}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Real Live Creator Results Grid */}
-          <div className="max-w-5xl mx-auto bg-white rounded-2xl border border-zinc-200 shadow-xl overflow-hidden">
-            <div className="px-4 sm:px-6 py-3.5 bg-zinc-50 border-b border-zinc-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs font-semibold text-zinc-700">
-                <Youtube className="w-4 h-4 text-red-600 shrink-0" />
-                <span>
-                  {hasSearched
-                    ? `Live Results for "${query}" (${searchResults.length} verified channels)`
-                    : `Live Verified Creator Feed (${searchResults.length} featured from MongoDB Atlas)`}
-                </span>
-              </div>
-              <Link
-                to={isAuthenticated ? '/search' : '/register'}
-                className="text-xs font-semibold text-blue-600 hover:underline inline-flex items-center gap-1"
-              >
-                <span>{isAuthenticated ? 'Open Full Discovery Filters' : 'Create Free Account to Shortlist'}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-
-            <div className="p-4 sm:p-6">
-              {searching ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {[...Array(3)].map((_, i) => (
-                    <div key={i} className="h-36 rounded-xl bg-zinc-100 animate-pulse border border-zinc-200" />
-                  ))}
-                </div>
-              ) : searchResults.length === 0 ? (
-                <div className="text-center py-8 text-sm text-zinc-500">
-                  No channels matched that search. Try a creator name like &ldquo;Dhruv Rathee&rdquo; or &ldquo;Tech Burner&rdquo;.
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {searchResults.map((c) => (
-                    <div
-                      key={c.id}
-                      className="p-4 rounded-xl border border-zinc-200 hover:border-blue-300 bg-white transition-all flex flex-col justify-between gap-3"
-                    >
-                      <div className="flex items-start gap-3 min-w-0">
-                        {c.avatar ? (
-                          <img
-                            src={c.avatar}
-                            alt={c.name}
-                            className="w-11 h-11 rounded-full object-cover border border-zinc-200 shrink-0 bg-zinc-100"
-                          />
-                        ) : (
-                          <div className="w-11 h-11 rounded-full bg-zinc-900 text-white font-bold flex items-center justify-center shrink-0">
-                            {c.name?.charAt(0)}
-                          </div>
-                        )}
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-1">
-                            <p className="font-semibold text-sm text-zinc-950 truncate">{c.name}</p>
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-medium border border-emerald-200 shrink-0">
-                              Live
-                            </span>
-                          </div>
-                          <p className="text-xs text-zinc-500 truncate">@{c.handle?.replace(/^@/, '')}</p>
-                          <p className="text-[10px] font-mono text-zinc-400 truncate">{c.channel_id}</p>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-3 gap-2 text-xs pt-2.5 border-t border-zinc-100 tabular-nums">
-                        <div>
-                          <span className="text-zinc-400 block text-[10px]">Subscribers</span>
-                          <strong className="text-zinc-900">{formatNumber(c.followers)}</strong>
-                        </div>
-                        <div>
-                          <span className="text-zinc-400 block text-[10px]">Est. Eng</span>
-                          <strong className="text-emerald-700">{c.engagement_rate}%</strong>
-                        </div>
-                        <div>
-                          <span className="text-zinc-400 block text-[10px]">Est. INR</span>
-                          <strong className="text-zinc-900">₹{Math.round((c.estimated_cost_inr || 25000) / 1000)}K</strong>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2 pt-1">
-                        <a
-                          href={c.official_url || `https://www.youtube.com/@${c.handle?.replace(/^@/, '')}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex-1 text-center py-1.5 px-2.5 rounded-lg bg-zinc-950 hover:bg-zinc-800 text-white text-xs font-medium inline-flex items-center justify-center gap-1 transition-colors"
-                        >
-                          <span>Official Channel</span>
-                          <ExternalLink className="w-3 h-3" />
-                        </a>
-                        <Link
-                          to={isAuthenticated ? `/portfolio/${c.id}` : '/register'}
-                          className="py-1.5 px-2.5 rounded-lg border border-zinc-200 hover:bg-zinc-50 text-xs font-medium text-zinc-700"
-                        >
-                          Media Kit
-                        </Link>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 2. Interactive 8-Tab Feature Showcase (Periwinkle/Ice-Blue Band) */}
-      <section id="platform-features" className="py-20 bg-indigo-50/45 border-b border-zinc-200/80">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="max-w-2xl mb-12">
-            <p className="text-xs font-semibold uppercase tracking-wider text-blue-600 mb-2">Platform Architecture</p>
-            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-zinc-950 mb-3">
-              One intelligent OS built for India&apos;s creator economy.
-            </h2>
-            <p className="text-zinc-600 text-base">
-              Explore every module tailored for Brands, Agencies, and Creators with real INR workflows.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            {/* Left Selector Column */}
-            <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5">
-              {SHOWCASE_FEATURES.map((f, idx) => {
-                const Icon = f.icon
-                const active = activeFeatureIdx === idx
-                return (
+              {/* Discovery Pills */}
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-mono text-[11px] text-zinc-500 mr-1">TRY LIVE:</span>
+                {QUICK_CHIPS.map((chip) => (
                   <button
-                    key={f.id}
+                    key={chip}
                     type="button"
-                    onClick={() => setActiveFeatureIdx(idx)}
-                    className={`text-left p-3.5 rounded-2xl border transition-all flex items-start gap-3 ${
-                      active
-                        ? 'bg-white border-blue-500 shadow-sm ring-1 ring-blue-500/20'
-                        : 'bg-white/60 border-zinc-200/80 hover:bg-white'
-                    }`}
+                    onClick={() => {
+                      setQuery(chip)
+                      runLiveSearch(chip, platformFilter)
+                    }}
+                    className="px-2.5 py-1 rounded-lg border border-[#D7D2C8] bg-white hover:border-[#111214] text-xs font-medium text-[#111214] transition-colors"
                   >
-                    <div
-                      className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                        active ? 'bg-blue-600 text-white' : 'bg-zinc-100 text-zinc-600'
-                      }`}
-                    >
-                      <Icon className="w-4 h-4" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="font-semibold text-sm text-zinc-950">{f.title}</p>
-                      <p className="text-xs text-zinc-500 line-clamp-1 mt-0.5">{f.desc}</p>
-                    </div>
+                    {chip}
                   </button>
-                )
-              })}
-            </div>
-
-            {/* Right Interactive Preview Workbench */}
-            <div className="lg:col-span-7 bg-white rounded-2xl border border-zinc-200 shadow-xl p-6 sm:p-8">
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
-                <span className="px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold">
-                  {activeFeature.badge}
-                </span>
-                <Link
-                  to={isAuthenticated ? activeFeature.ctaTo : '/register'}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:underline"
-                >
-                  <span>{isAuthenticated ? 'Launch Feature' : 'Try Free'}</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
-
-              <h3 className="text-2xl font-bold text-zinc-950 mb-2">{activeFeature.title}</h3>
-              <p className="text-sm text-zinc-600 leading-relaxed mb-6">{activeFeature.desc}</p>
-
-              <div className="grid grid-cols-2 gap-4 mb-6">
-                <div className="p-4 rounded-xl bg-zinc-50 border border-zinc-200/80">
-                  <p className="text-xs text-zinc-500">{activeFeature.metricA.label}</p>
-                  <p className="text-lg font-bold text-zinc-950 mt-0.5">{activeFeature.metricA.value}</p>
-                </div>
-                <div className="p-4 rounded-xl bg-zinc-50 border border-zinc-200/80">
-                  <p className="text-xs text-zinc-500">{activeFeature.metricB.label}</p>
-                  <p className="text-lg font-bold text-blue-600 mt-0.5">{activeFeature.metricB.value}</p>
-                </div>
-              </div>
-
-              <div className="space-y-3 bg-indigo-50/40 border border-indigo-100 rounded-xl p-5">
-                {activeFeature.bullets.map((b, i) => (
-                  <div key={i} className="flex items-start gap-2.5 text-sm text-zinc-700">
-                    <Check className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
-                    <span>{b}</span>
-                  </div>
                 ))}
               </div>
             </div>
+
+            {/* Right Column: Dark Obsidian Live Dossier Card */}
+            <div className="lg:col-span-5">
+              <div className="bg-[#111214] text-[#F7F6F2] rounded-2xl border border-zinc-800 p-5 sm:p-6 shadow-xl">
+                <div className="flex items-center justify-between border-b border-zinc-800 pb-3 mb-4">
+                  <span className="font-mono text-[11px] text-emerald-400 flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                    LIVE CREATOR DOSSIER
+                  </span>
+                  <span className="font-mono text-[10px] text-zinc-400">
+                    {featuredCreator?.channel_id || 'REAL-TIME ENGINE'}
+                  </span>
+                </div>
+
+                {featuredCreator ? (
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-3.5">
+                      {featuredCreator.avatar ? (
+                        <img
+                          src={featuredCreator.avatar}
+                          alt={featuredCreator.name}
+                          className="w-14 h-14 rounded-xl object-cover border border-zinc-700 bg-zinc-900 shrink-0"
+                        />
+                      ) : (
+                        <div className="w-14 h-14 rounded-xl bg-zinc-800 text-white font-bold text-lg flex items-center justify-center shrink-0">
+                          {featuredCreator.name?.charAt(0)}
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <h3 className="text-lg font-bold text-white truncate">{featuredCreator.name}</h3>
+                        <p className="text-xs text-zinc-400 truncate">
+                          @{featuredCreator.handle?.replace(/^@/, '')} · {featuredCreator.niche}
+                        </p>
+                        <div className="flex flex-wrap gap-2 mt-2">
+                          {featuredYt && (
+                            <a
+                              href={featuredYt}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-red-500/15 text-red-300 border border-red-500/30 text-[11px] font-medium hover:bg-red-500/25"
+                            >
+                              <Youtube className="w-3 h-3" />
+                              <span>YouTube</span>
+                              <ExternalLink className="w-2.5 h-2.5" />
+                            </a>
+                          )}
+                          {featuredIg && (
+                            <a
+                              href={featuredIg}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-pink-500/15 text-pink-300 border border-pink-500/30 text-[11px] font-medium hover:bg-pink-500/25"
+                            >
+                              <Instagram className="w-3 h-3" />
+                              <span>Instagram</span>
+                              <ExternalLink className="w-2.5 h-2.5" />
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Extracted Contact Email Highlight */}
+                    <div className="p-3 rounded-xl bg-zinc-900 border border-zinc-800 text-xs flex items-center justify-between gap-2">
+                      <div className="min-w-0 flex items-center gap-2">
+                        <Mail className="w-4 h-4 text-emerald-400 shrink-0" />
+                        <span className="truncate font-mono text-zinc-200">
+                          {featuredCreator.contact_email || 'No public email in feed (Use IG/YT DM)'}
+                        </span>
+                      </div>
+                      {featuredCreator.contact_email && (
+                        <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-semibold shrink-0">
+                          Verified Email
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2 text-center bg-zinc-900/70 rounded-xl p-3 border border-zinc-800/80 tabular-nums">
+                      <div>
+                        <p className="text-[10px] text-zinc-400">Subscribers</p>
+                        <p className="text-sm font-bold text-white mt-0.5">
+                          {featuredCreator.followers ? formatNumber(featuredCreator.followers) : 'IG'}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] text-zinc-400">Engagement</p>
+                        <p className="text-sm font-bold text-emerald-400 mt-0.5">{featuredCreator.engagement_rate}%</p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] text-zinc-400">Est. Quote</p>
+                        <p className="text-sm font-bold text-orange-400 mt-0.5">
+                          ₹{Math.round((featuredCreator.estimated_cost_inr || 25000) / 1000)}K
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setPitchCreator(featuredCreator)}
+                      className="w-full py-2.5 px-4 rounded-xl bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+                    >
+                      <Sparkles className="w-4 h-4" />
+                      <span>Auto-Write Pitch &amp; Open Gmail</span>
+                    </button>
+                  </div>
+                ) : (
+                  <div className="py-12 text-center text-xs text-zinc-400">Loading live creator dossier...</div>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* 3. Dark-Mode AI Spotlight Section (Inspired by high-contrast enterprise preview) */}
-      <section id="ai-spotlight" className="py-20 bg-white border-b border-zinc-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-          <div className="lg:col-span-5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-blue-600 mb-2">Intelligence Spotlight</p>
-            <h2 className="text-3xl font-bold tracking-tight text-zinc-950 mb-4">
-              Ranked AI matches grounded in real channel data.
-            </h2>
-            <p className="text-sm text-zinc-600 mb-6 leading-relaxed">
-              Every match score blends content relevance, engagement quality, INR budget fit, and regional compatibility—without black-box guesses.
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              {[
-                { title: 'Live Channel Lookup', desc: 'Type any YouTube handle or name to pull live stats.', icon: Search },
-                { title: 'Fraud Evidence Audit', desc: 'Checks upload consistency & scale baselines.', icon: ShieldCheck },
-                { title: 'INR ROI & Rate Cards', desc: 'Instant ₹ estimates with 18% GST billing.', icon: IndianRupee },
-                { title: 'Campaign Copilot', desc: 'Chat directly with your MongoDB workspace.', icon: Sparkles }
-              ].map((card, i) => (
-                <div key={i} className="p-4 rounded-xl border border-zinc-200 bg-zinc-50/70">
-                  <card.icon className="w-4 h-4 text-blue-600 mb-2" />
-                  <p className="font-semibold text-xs text-zinc-950">{card.title}</p>
-                  <p className="text-[11px] text-zinc-500 mt-1">{card.desc}</p>
-                </div>
-              ))}
+      {/* 2. Live Multi-Platform Creator Results Grid */}
+      <section className="py-12 bg-white border-b border-[#E5E0D8]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+            <div>
+              <h2 className="text-lg sm:text-xl font-bold text-[#111214]">
+                {hasSearched
+                  ? `Live Results for "${query}" (${searchResults.length})`
+                  : `Verified Creators Directory (${searchResults.length} Live Feed Profiles)`}
+              </h2>
+              <p className="text-xs text-zinc-500">
+                Shows detected YouTube &amp; Instagram handles, publicly listed Gmail/contact emails, and 1-click AI outreach
+              </p>
             </div>
+            <Link
+              to={isAuthenticated ? '/search' : '/register'}
+              className="text-xs font-semibold text-[#EA580C] hover:underline inline-flex items-center gap-1"
+            >
+              <span>{isAuthenticated ? 'Open Full Filters & Compare' : 'Sign Up Free to Shortlist'}</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
           </div>
 
-          <div className="lg:col-span-7 bg-[#0B0F19] rounded-2xl border border-zinc-800 shadow-2xl overflow-hidden text-white">
-            <div className="px-4 py-3 border-b border-zinc-800 flex items-center justify-between">
-              <div className="flex items-center space-x-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-rose-500/80" />
-                <span className="w-2.5 h-2.5 rounded-full bg-amber-400/80" />
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/80" />
-              </div>
-              <span className="text-[11px] font-mono text-zinc-400">InfluenceHub AI Ranker • INR</span>
+          {searching ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {[...Array(3)].map((_, i) => (
+                <div key={i} className="h-52 rounded-2xl bg-[#F7F6F2] animate-pulse border border-[#E5E0D8]" />
+              ))}
             </div>
-            <div className="p-5 sm:p-6 space-y-3">
-              {[
-                { name: 'CarryMinati (@CarryMinati)', subs: '45.8M subs', score: 96, auth: '96% authentic' },
-                { name: 'Technical Guruji (@TechnicalGuruji)', subs: '23.7M subs', score: 94, auth: '94% authentic' },
-                { name: 'Tech Burner (@TechBurner)', subs: '12.5M subs', score: 92, auth: '95% authentic' }
-              ].map((row, idx) => (
-                <div
-                  key={idx}
-                  className="p-3.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-3"
-                >
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-white truncate">{row.name}</p>
-                    <div className="flex items-center gap-2 mt-1 text-xs">
-                      <span className="text-zinc-400">{row.subs}</span>
-                      <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[10px] font-medium">
-                        {row.auth}
-                      </span>
+          ) : searchResults.length === 0 ? (
+            <div className="text-center py-10 border border-dashed border-[#D7D2C8] rounded-2xl bg-[#F7F6F2]">
+              <p className="text-sm font-semibold text-[#111214] mb-1">No creators matched this exact filter</p>
+              <p className="text-xs text-zinc-600">Try another creator name or switch to All (YT + IG).</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {searchResults.map((c) => {
+                const igUrl = c.social_links?.instagram || (c.instagram_handle ? `https://www.instagram.com/${c.instagram_handle}/` : null)
+                const ytUrl = c.social_links?.youtube || (c.platform === 'youtube' ? c.official_url : null)
+                return (
+                  <div
+                    key={c.id}
+                    className="rounded-2xl border border-[#E5E0D8] hover:border-[#111214] bg-[#F7F6F2]/50 p-5 transition-all flex flex-col justify-between gap-4"
+                  >
+                    <div>
+                      <div className="flex items-start justify-between gap-3 mb-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          {c.avatar ? (
+                            <img
+                              src={c.avatar}
+                              alt={c.name}
+                              className="w-11 h-11 rounded-xl object-cover border border-[#D7D2C8] bg-white shrink-0"
+                            />
+                          ) : (
+                            <div className="w-11 h-11 rounded-xl bg-[#111214] text-white font-bold flex items-center justify-center shrink-0">
+                              {c.name?.charAt(0)}
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <h3 className="font-bold text-sm text-[#111214] truncate">{c.name}</h3>
+                            <p className="text-xs text-zinc-500 truncate">@{c.handle?.replace(/^@/, '')}</p>
+                            <p className="text-[10px] font-mono text-zinc-400 truncate">{c.channel_id}</p>
+                          </div>
+                        </div>
+                        <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-semibold shrink-0">
+                          {c.followers ? formatNumber(c.followers) : 'Verified'}
+                        </span>
+                      </div>
+
+                      {/* Dual Social Badges */}
+                      <div className="flex flex-wrap gap-1.5 mb-3">
+                        {ytUrl && (
+                          <a
+                            href={ytUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-[#E5E0D8] hover:border-red-400 text-[11px] font-semibold text-red-600"
+                          >
+                            <Youtube className="w-3.5 h-3.5" />
+                            <span>YouTube</span>
+                            <ExternalLink className="w-2.5 h-2.5" />
+                          </a>
+                        )}
+                        {igUrl && (
+                          <a
+                            href={igUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-[#E5E0D8] hover:border-pink-400 text-[11px] font-semibold text-pink-600"
+                          >
+                            <Instagram className="w-3.5 h-3.5" />
+                            <span>Instagram</span>
+                            <ExternalLink className="w-2.5 h-2.5" />
+                          </a>
+                        )}
+                      </div>
+
+                      {/* Contact Email Box */}
+                      <div className="p-2.5 rounded-xl bg-white border border-[#E5E0D8] text-[11px] flex items-center gap-2">
+                        <Mail className={`w-3.5 h-3.5 shrink-0 ${c.contact_email ? 'text-emerald-600' : 'text-zinc-400'}`} />
+                        <span className={`truncate font-mono ${c.contact_email ? 'text-[#111214] font-medium' : 'text-zinc-400'}`}>
+                          {c.contact_email || 'No public email in feed'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 pt-2 border-t border-[#E5E0D8]">
+                      <button
+                        type="button"
+                        onClick={() => setPitchCreator(c)}
+                        className="flex-1 py-2 px-3 rounded-xl bg-[#111214] hover:bg-zinc-800 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
+                      >
+                        <Sparkles className="w-3.5 h-3.5 text-[#EA580C]" />
+                        <span>Auto-Write Pitch</span>
+                      </button>
+                      <Link
+                        to={isAuthenticated ? `/portfolio/${c.id}` : '/register'}
+                        className="py-2 px-3 rounded-xl border border-[#D7D2C8] bg-white hover:bg-[#F7F6F2] text-xs font-semibold text-[#111214]"
+                      >
+                        Media Kit
+                      </Link>
                     </div>
                   </div>
-                  <div className="w-11 h-11 rounded-full bg-gradient-to-br from-blue-500 to-fuchsia-600 flex items-center justify-center font-bold text-sm shrink-0">
-                    {row.score}
-                  </div>
-                </div>
-              ))}
+                )
+              })}
             </div>
-          </div>
+          )}
         </div>
       </section>
 
-      {/* 4. Role Portals: Brand vs Creator vs Agency */}
-      <section className="py-20 bg-zinc-50 border-b border-zinc-200">
+      {/* 3. Architectural 4-Cell Bento System */}
+      <section id="bento-architecture" className="py-16 border-b border-[#E5E0D8]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="text-center max-w-2xl mx-auto mb-12">
-            <p className="text-xs font-semibold uppercase tracking-wider text-blue-600 mb-2">Role-Tailored Workspaces</p>
-            <h2 className="text-3xl font-bold tracking-tight text-zinc-950 mb-3">
-              Dedicated portals built around your exact role.
-            </h2>
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+            <div>
+              <p className="font-mono text-xs font-semibold text-[#EA580C] mb-1">PLATFORM BENTO // INDIA INR</p>
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111214]">
+                Built differently for Brands, Agencies &amp; Creators.
+              </h2>
+            </div>
+            <Link to={isAuthenticated ? '/ai-tools' : '/creator-register'} className="text-xs font-semibold text-[#111214] underline underline-offset-4">
+              Explore Role-Specific AI Tools →
+            </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {[
-              {
-                icon: Building2,
-                role: 'Brands & D2C Teams',
-                desc: 'Discover real Indian creators, audit engagement quality, run 11-stage campaigns, and forecast INR ROI.',
-                to: '/register?type=company',
-                cta: 'Join as Brand'
-              },
-              {
-                icon: Users,
-                role: 'Creators & Influencers',
-                desc: 'Calculate fair ₹ INR sponsorship quotes with GST, write Hinglish scripts, showcase your media kit & sign brand deals.',
-                to: '/creator-register',
-                cta: 'Join as Creator'
-              },
-              {
-                icon: Layers,
-                role: 'Marketing Agencies',
-                desc: 'Manage multiple client retainers in INR, coordinate creator rosters, and export client-ready CSV/PDF reports.',
-                to: '/register?type=agency',
-                cta: 'Join as Agency'
-              }
-            ].map((item, i) => (
-              <div key={i} className="bg-white rounded-2xl border border-zinc-200 p-6 flex flex-col justify-between">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {WORKBENCH_MODULES.map((mod) => (
+              <div key={mod.id} className="bg-white border border-[#E5E0D8] rounded-2xl p-6 sm:p-7 flex flex-col justify-between">
                 <div>
-                  <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mb-4">
-                    <item.icon className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-semibold text-lg text-zinc-950 mb-2">{item.role}</h3>
-                  <p className="text-sm text-zinc-600 mb-6 leading-relaxed">{item.desc}</p>
+                  <span className="font-mono text-[11px] font-semibold text-zinc-400 block mb-2">{mod.tag}</span>
+                  <h3 className="text-xl font-bold text-[#111214] mb-2">{mod.title}</h3>
+                  <p className="text-sm text-zinc-600 leading-relaxed mb-6">{mod.desc}</p>
                 </div>
                 <Link
-                  to={isAuthenticated ? roleHome : item.to}
-                  className="text-sm font-semibold text-blue-600 hover:text-blue-700 inline-flex items-center gap-1"
+                  to={isAuthenticated ? mod.ctaTo : '/register'}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#EA580C] hover:text-[#C2410C]"
                 >
-                  <span>{isAuthenticated ? 'Open Workspace' : item.cta}</span>
-                  <ArrowRight className="w-4 h-4" />
+                  <span>{isAuthenticated ? 'Open Module' : 'Start Using Free'}</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
             ))}
@@ -688,80 +584,71 @@ const Home = () => {
         </div>
       </section>
 
-      {/* 5. Pricing Section (INR) */}
-      <section id="pricing" className="py-20 bg-white border-b border-zinc-200">
+      {/* 4. Role Workspaces + INR Plans */}
+      <section id="pricing" className="py-16 bg-white border-b border-[#E5E0D8]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="text-center max-w-2xl mx-auto mb-14">
-            <p className="text-xs font-semibold uppercase tracking-wider text-blue-600 mb-2">Pricing (INR)</p>
-            <h2 className="text-3xl font-bold tracking-tight text-zinc-950 mb-3">
-              Transparent plans built for Indian creators &amp; brands.
-            </h2>
+          <div className="text-center max-w-2xl mx-auto mb-12">
+            <p className="font-mono text-xs font-semibold text-[#EA580C] mb-1">TRANSPARENT PRICING (₹ INR)</p>
+            <h2 className="text-2xl sm:text-3xl font-bold text-[#111214]">Start free. Scale campaigns in INR.</h2>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
             {[
               {
-                name: 'Starter & Creators',
+                name: 'Creators & Starter',
                 price: '₹0',
-                period: '/month',
-                desc: 'Explore live creator discovery, INR rate card calculator, and creator onboarding.',
-                features: ['Unlimited Creator Portal & Media Kit', 'Live YouTube Channel Discovery', 'Hinglish Script & Rate Card AI', 'Up to 2 Active Campaigns'],
-                featured: false
+                desc: 'Rate Card Estimator, Hinglish Script AI, Media Kit & Live Discovery.',
+                features: ['Creator Rate Card (₹ + GST)', 'Hinglish / English Script Studio', 'Live YouTube + IG Search', 'Unlimited Brief Applications'],
+                featured: false,
+                to: '/creator-register'
               },
               {
-                name: 'Growth Brand',
+                name: 'Brand Growth',
                 price: '₹4,999',
-                period: '/month',
-                desc: 'Full AI campaign suite for scaling D2C teams across India.',
-                features: ['Unlimited AI Discovery & Matches', 'DB-Connected AI Copilot', '11-Stage Kanban & E-Contracts', 'CSV & PDF Executive Reports'],
-                featured: true
+                desc: 'Full AI Copilot, Gmail outreach, fraud audits & 11-stage Campaign Studio.',
+                features: ['YouTube + IG Contact Extraction', '1-Click Auto-Write Pitch', '11-Stage Campaign Kanban', 'GST Contracts & CSV/PDF Reports'],
+                featured: true,
+                to: '/register?type=company'
               },
               {
                 name: 'Agency Scale',
                 price: '₹14,999',
-                period: '/month',
-                desc: 'Multi-client workspace governance and team collaboration.',
-                features: ['Multi-Client Brand Switching', 'Automated 18% GST Invoicing', 'Priority Live Feed Sync', 'Dedicated RBAC Oversight'],
-                featured: false
+                desc: 'Multi-client workspace retainers, billing & team oversight.',
+                features: ['Multi-Client Brand Roster', 'INR Retainer Tracking', 'Client-Ready Executive Exports', 'Role-Based Permissions'],
+                featured: false,
+                to: '/register?type=agency'
               }
-            ].map((plan, idx) => (
+            ].map((plan, i) => (
               <div
-                key={idx}
-                className={`rounded-2xl p-6 sm:p-8 flex flex-col justify-between border ${
+                key={i}
+                className={`rounded-2xl p-6 sm:p-7 flex flex-col justify-between border ${
                   plan.featured
-                    ? 'border-blue-600 shadow-lg ring-1 ring-blue-600/20 bg-white relative'
-                    : 'bg-zinc-50/70 border-zinc-200'
+                    ? 'bg-[#111214] text-[#F7F6F2] border-[#111214] shadow-xl'
+                    : 'bg-[#F7F6F2] text-[#111214] border-[#E5E0D8]'
                 }`}
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2 mb-1">
-                    <h3 className="font-semibold text-base text-zinc-950">{plan.name}</h3>
-                    {plan.featured && (
-                      <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                        Most Popular
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-xs text-zinc-500 mb-5">{plan.desc}</p>
+                  <h3 className="font-bold text-base mb-1">{plan.name}</h3>
+                  <p className={`text-xs mb-5 ${plan.featured ? 'text-zinc-400' : 'text-zinc-600'}`}>{plan.desc}</p>
                   <div className="mb-6 tabular-nums">
-                    <span className="text-3xl font-bold text-zinc-950">{plan.price}</span>
-                    <span className="text-xs ml-1 text-zinc-500">{plan.period}</span>
+                    <span className="text-3xl font-bold">{plan.price}</span>
+                    <span className={`text-xs ml-1 ${plan.featured ? 'text-zinc-400' : 'text-zinc-500'}`}>/month</span>
                   </div>
-                  <ul className="space-y-2.5 text-xs mb-8 text-zinc-700">
-                    {plan.features.map((f, i) => (
-                      <li key={i} className="flex items-start gap-2">
-                        <Check className="w-4 h-4 mt-0.5 shrink-0 text-emerald-600" />
-                        <span>{f}</span>
+                  <ul className="space-y-2.5 text-xs mb-7">
+                    {plan.features.map((feat, idx) => (
+                      <li key={idx} className="flex items-start gap-2">
+                        <Check className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                        <span>{feat}</span>
                       </li>
                     ))}
                   </ul>
                 </div>
                 <Link
-                  to={isAuthenticated ? roleHome : '/register'}
-                  className={`text-center py-2.5 rounded-xl font-semibold text-sm transition-colors ${
+                  to={isAuthenticated ? roleHome : plan.to}
+                  className={`text-center py-2.5 rounded-xl font-semibold text-xs transition-colors ${
                     plan.featured
-                      ? 'bg-blue-600 text-white hover:bg-blue-700'
-                      : 'bg-zinc-950 text-white hover:bg-zinc-800'
+                      ? 'bg-[#EA580C] hover:bg-[#C2410C] text-white'
+                      : 'bg-[#111214] hover:bg-zinc-800 text-white'
                   }`}
                 >
                   {isAuthenticated ? 'Open Workspace' : 'Get Started Free'}
@@ -772,23 +659,21 @@ const Home = () => {
         </div>
       </section>
 
-      {/* 6. FAQ */}
-      <section id="faq" className="py-20 max-w-4xl mx-auto px-4 sm:px-6">
-        <div className="text-center mb-10">
-          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-950">Frequently Asked Questions</h2>
-        </div>
+      {/* 5. FAQ */}
+      <section id="faq" className="py-16 max-w-4xl mx-auto px-4 sm:px-6">
+        <h2 className="text-2xl font-bold text-[#111214] text-center mb-8">Frequently Asked Questions</h2>
         <div className="space-y-3">
           {FAQS.map((item, idx) => (
-            <div key={idx} className="bg-white border border-zinc-200 rounded-2xl overflow-hidden">
+            <div key={idx} className="bg-white border border-[#E5E0D8] rounded-2xl overflow-hidden">
               <button
                 onClick={() => setOpenFaq(openFaq === idx ? -1 : idx)}
-                className="w-full px-5 py-4 text-left flex items-center justify-between font-semibold text-sm text-zinc-950"
+                className="w-full px-5 py-4 text-left flex items-center justify-between font-semibold text-sm text-[#111214]"
               >
                 <span>{item.q}</span>
                 {openFaq === idx ? <ChevronUp className="w-4 h-4 text-zinc-400" /> : <ChevronDown className="w-4 h-4 text-zinc-400" />}
               </button>
               {openFaq === idx && (
-                <div className="px-5 pb-4 text-xs sm:text-sm text-zinc-600 leading-relaxed border-t border-zinc-100 pt-3">
+                <div className="px-5 pb-4 text-xs sm:text-sm text-zinc-600 leading-relaxed border-t border-[#EFECE6] pt-3">
                   {item.a}
                 </div>
               )}
@@ -797,34 +682,11 @@ const Home = () => {
         </div>
       </section>
 
-      {/* Final CTA */}
-      <section className="py-16 bg-zinc-950 text-white text-center px-4">
-        <div className="max-w-2xl mx-auto">
-          <Globe className="w-8 h-8 text-blue-400 mx-auto mb-4" />
-          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight mb-3">
-            Ready to launch with real creator data?
-          </h2>
-          <p className="text-sm text-zinc-400 mb-6">
-            Start discovering live channels, auditing authenticity, and managing INR creator partnerships today.
-          </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-            <Link
-              to={isAuthenticated ? roleHome : '/register'}
-              className="w-full sm:w-auto px-6 py-3 rounded-full bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm transition-colors"
-            >
-              {isAuthenticated ? 'Go to Workspace' : 'Start Free Account'}
-            </Link>
-            <Link
-              to={isAuthenticated ? '/search' : '/login'}
-              className="w-full sm:w-auto px-6 py-3 rounded-full border border-zinc-700 hover:bg-zinc-800 text-white font-semibold text-sm transition-colors"
-            >
-              {isAuthenticated ? 'Open Live Search' : 'Sign In'}
-            </Link>
-          </div>
-        </div>
-      </section>
-
       <Footer />
+
+      {pitchCreator && (
+        <AutoPitchModal creator={pitchCreator} onClose={() => setPitchCreator(null)} />
+      )}
     </div>
   )
 }

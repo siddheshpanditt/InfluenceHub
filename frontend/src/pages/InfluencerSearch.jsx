@@ -21,6 +21,7 @@ import {
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { apiCall } from '../utils/api'
+import AutoPitchModal from '../components/AutoPitchModal'
 
 const InfluencerSearch = () => {
   const [searchTerm, setSearchTerm] = useState('')
@@ -320,9 +321,29 @@ const InfluencerSearch = () => {
             </div>
             {influencer.channel_id && (
               <p className="text-[10px] font-mono text-slate-500 truncate mb-1">
-                Channel ID: {influencer.channel_id}
+                ID: {influencer.channel_id}
               </p>
             )}
+            <div className="flex flex-wrap gap-1.5 my-1.5">
+              {(influencer.social_links?.instagram || influencer.instagram_handle) && (
+                <a
+                  href={influencer.social_links?.instagram || `https://www.instagram.com/${influencer.instagram_handle}/`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-pink-50 border border-pink-200 text-[10px] font-semibold text-pink-700 hover:bg-pink-100"
+                >
+                  <Instagram className="w-3 h-3" />
+                  <span>Instagram</span>
+                  <ExternalLink className="w-2.5 h-2.5" />
+                </a>
+              )}
+              {influencer.contact_email && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[10px] font-mono text-emerald-800 max-w-full truncate">
+                  <Mail className="w-3 h-3 shrink-0" />
+                  <span className="truncate">{influencer.contact_email}</span>
+                </span>
+              )}
+            </div>
             {influencer.recommendation_explanation && (
               <p className="text-[11px] text-slate-600 mb-2">{influencer.recommendation_explanation}</p>
             )}
@@ -364,6 +385,17 @@ const InfluencerSearch = () => {
         </div>
 
         <div className="flex items-center space-x-2">
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedInfluencer(influencer)
+              setShowContactModal(true)
+            }}
+            className="flex-1 bg-zinc-950 hover:bg-zinc-800 text-white py-2 px-3 rounded-lg font-medium transition-all flex items-center justify-center space-x-1.5 text-xs sm:text-sm"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-orange-400" />
+            <span>Auto-Write Pitch</span>
+          </button>
           <a
             href={
               influencer.official_url ||
@@ -371,21 +403,11 @@ const InfluencerSearch = () => {
             }
             target="_blank"
             rel="noopener noreferrer"
-            className="flex-1 bg-zinc-950 hover:bg-zinc-800 text-white py-2 px-3 rounded-lg font-medium transition-all flex items-center justify-center space-x-1.5 text-xs sm:text-sm"
-          >
-            <ExternalLink className="w-3.5 h-3.5" />
-            <span>Official Page</span>
-          </a>
-          <button
-            onClick={() => {
-              setSelectedInfluencer(influencer)
-              setShowContactModal(true)
-            }}
-            title="Contact Creator"
+            title="Open Official Channel"
             className="p-2 border border-slate-300 rounded-lg text-slate-700 hover:bg-slate-50"
           >
-            <Mail className="w-4 h-4" />
-          </button>
+            <ExternalLink className="w-4 h-4" />
+          </a>
           <button
             onClick={() => handleInspectCreator(influencer)}
             title="Inspect Creator Intelligence & Authenticity"
@@ -772,64 +794,12 @@ const InfluencerSearch = () => {
             </div>
           )}
 
-          {/* Contact Modal */}
+          {/* Auto-Write Pitch & Gmail Contact Modal */}
           {showContactModal && selectedInfluencer && (
-            <div
-              className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-              onClick={() => setShowContactModal(false)}
-            >
-              <div
-                className="bg-white rounded-2xl max-w-md w-full p-6"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <h3 className="text-xl font-bold text-slate-900 mb-1">Contact {selectedInfluencer.name}</h3>
-                <p className="text-sm text-slate-500 mb-4">@{selectedInfluencer.handle}</p>
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault()
-                    const fd = new FormData(e.currentTarget)
-                    sendEmail({
-                      email: fd.get('email'),
-                      subject: fd.get('subject'),
-                      message: fd.get('message'),
-                      brand_name: 'InfluenceHub Brand',
-                      influencer_name: selectedInfluencer.name,
-                      influencer_id: selectedInfluencer.id
-                    })
-                  }}
-                  className="space-y-4"
-                >
-                  <input
-                    name="email"
-                    type="email"
-                    required
-                    defaultValue={`${selectedInfluencer.handle.replace('@', '')}@example.com`}
-                    className="input-field"
-                  />
-                  <input name="subject" type="text" required defaultValue="Creator Partnership Opportunity" className="input-field" />
-                  <textarea
-                    name="message"
-                    rows={4}
-                    required
-                    placeholder="Introduce your brand and collaboration deliverables..."
-                    className="input-field"
-                  />
-                  <div className="flex space-x-3">
-                    <button
-                      type="button"
-                      onClick={() => setShowContactModal(false)}
-                      className="flex-1 py-2.5 border border-slate-300 rounded-lg text-slate-700"
-                    >
-                      Cancel
-                    </button>
-                    <button type="submit" className="flex-1 btn-primary py-2.5 flex items-center justify-center space-x-1.5">
-                      <Send className="w-4 h-4" />
-                      <span>Send</span>
-                    </button>
-                  </div>
-                </form>
-              </div>
-            </div>
+            <AutoPitchModal
+              creator={selectedInfluencer}
+              onClose={() => setShowContactModal(false)}
+            />
           )}
         </AnimatePresence>
       </div>

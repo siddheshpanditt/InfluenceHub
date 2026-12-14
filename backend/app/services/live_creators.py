@@ -494,6 +494,35 @@ def _parse_compact_count(raw_text: str) -> Optional[int]:
     return int(round(val * mult))
 
 
+def _extract_contacts_from_text(text: str) -> Dict[str, Optional[str]]:
+    """Extract publicly shared business email / Gmail & official Instagram handle from descriptions."""
+    if not text:
+        return {"contact_email": None, "instagram_handle": None, "instagram_url": None}
+
+    ignore_domains = ("example.com", "w3.org", "youtube.com", "google.com", "sentry.io", "schema.org")
+    emails = re.findall(r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}", text)
+    contact_email = None
+    for em in emails:
+        low = em.lower()
+        if not any(d in low for d in ignore_domains) and not low.endswith((".png", ".jpg", ".svg")):
+            contact_email = em
+            break
+
+    ig_matches = re.findall(r"instagram\.com/([a-zA-Z0-9._]{2,35})", text, re.IGNORECASE)
+    ig_handle = None
+    for candidate in ig_matches:
+        c_low = candidate.lower().strip(".")
+        if c_low not in ("p", "reel", "reels", "stories", "explore", "accounts", "tv"):
+            ig_handle = c_low
+            break
+
+    return {
+        "contact_email": contact_email,
+        "instagram_handle": ig_handle,
+        "instagram_url": f"https://www.instagram.com/{ig_handle}/" if ig_handle else None,
+    }
+
+
 def _fetch_sync_youtube_creator(handle_or_cid: str) -> Dict[str, Any]:
     """Fetch real public YouTube channel metadata + official XML RSS feed (100% free, zero keys)."""
     target = handle_or_cid.strip()
@@ -547,6 +576,7 @@ def _fetch_sync_youtube_creator(handle_or_cid: str) -> Dict[str, Any]:
     recent_posts: List[Dict[str, Any]] = []
     eng_ratios: List[float] = []
     total_recent_views = 0
+    desc_chunks: List[str] = [html_lib.unescape(desc_match.group(1))] if desc_match else []
 
     for entry in root.findall("atom:entry", ns)[:5]:
         v_title = html_lib.unescape(entry.findtext("atom:title", default="", namespaces=ns))
@@ -557,6 +587,9 @@ def _fetch_sync_youtube_creator(handle_or_cid: str) -> Dict[str, Any]:
         stat_el = entry.find("media:group/media:community/media:statistics", ns)
         rate_el = entry.find("media:group/media:community/media:starRating", ns)
         thumb_el = entry.find("media:group/media:thumbnail", ns)
+        v_desc = entry.findtext("media:group/media:description", default="", namespaces=ns)
+        if v_desc:
+            desc_chunks.append(v_desc)
 
         views = int(stat_el.attrib.get("views", "0")) if stat_el is not None else 0
         likes = int(rate_el.attrib.get("count", "0")) if rate_el is not None else 0
@@ -592,14 +625,24 @@ def _fetch_sync_youtube_creator(handle_or_cid: str) -> Dict[str, Any]:
         else (canonical_match.group(1) if canonical_match else f"https://www.youtube.com/channel/{channel_id}")
     )
 
+    extracted = _extract_contacts_from_text("\n".join(desc_chunks))
+    social_links = {"youtube": official_url}
+    platforms = ["youtube"]
+    if extracted["instagram_url"]:
+        social_links["instagram"] = extracted["instagram_url"]
+        platforms.append("instagram")
+
     return {
         "id": f"yt-{channel_id}",
         "channel_id": channel_id,
         "name": html_lib.unescape(title_match.group(1)) if title_match else handle_val,
         "handle": handle_val,
         "platform": "youtube",
+        "platforms": platforms,
         "official_url": official_url,
-        "social_links": {"youtube": official_url},
+        "social_links": social_links,
+        "instagram_handle": extracted["instagram_handle"],
+        "contact_email": extracted["contact_email"],
         "avatar": img_match.group(1) if img_match else "",
         "bio": html_lib.unescape(desc_match.group(1))[:260] if desc_match else "",
         "followers": followers,
@@ -654,6 +697,14 @@ async def sync_creators_with_live_feeds(db: Any, limit: int = 18) -> Dict[str, A
                     update_fields["video_count"] = live["video_count"]
                 if live.get("engagement_rate"):
                     update_fields["engagement_rate"] = live["engagement_rate"]
+                if live.get("contact_email"):
+                    update_fields["contact_email"] = live["contact_email"]
+                if live.get("instagram_handle"):
+                    update_fields["instagram_handle"] = live["instagram_handle"]
+                    merged_links = dict(doc.get("social_links") or {})
+                    merged_links.update(live.get("social_links") or {})
+                    update_fields["social_links"] = merged_links
+                    update_fields["platforms"] = list(dict.fromkeys([*(doc.get("platforms") or ["youtube"]), *(live.get("platforms") or [])]))
 
                 await db["influencers"].update_one(
                     {"id": doc["id"]},
@@ -715,8 +766,11 @@ async def lookup_and_upsert_creator(
         "name": live["name"],
         "handle": live["handle"],
         "platform": "youtube",
+        "platforms": live.get("platforms") or ["youtube"],
         "official_url": live["official_url"],
         "social_links": live["social_links"],
+        "instagram_handle": live.get("instagram_handle"),
+        "contact_email": live.get("contact_email"),
         "avatar": live.get("avatar", ""),
         "bio": live.get("bio", ""),
         "niche": niche,
@@ -790,6 +844,7 @@ def _fetch_sync_rss_only(channel_id: str) -> Dict[str, Any]:
     recent_posts: List[Dict[str, Any]] = []
     eng_ratios: List[float] = []
     total_views = 0
+    desc_chunks: List[str] = []
 
     for entry in root.findall("atom:entry", ns)[:5]:
         v_title = html_lib.unescape(entry.findtext("atom:title", default="", namespaces=ns))
@@ -800,6 +855,9 @@ def _fetch_sync_rss_only(channel_id: str) -> Dict[str, Any]:
         stat_el = entry.find("media:group/media:community/media:statistics", ns)
         rate_el = entry.find("media:group/media:community/media:starRating", ns)
         thumb_el = entry.find("media:group/media:thumbnail", ns)
+        v_desc = entry.findtext("media:group/media:description", default="", namespaces=ns)
+        if v_desc:
+            desc_chunks.append(v_desc)
 
         views = int(stat_el.attrib.get("views", "0")) if stat_el is not None else 0
         likes = int(rate_el.attrib.get("count", "0")) if rate_el is not None else 0
@@ -823,11 +881,58 @@ def _fetch_sync_rss_only(channel_id: str) -> Dict[str, Any]:
     avg_views = int(total_views / len(recent_posts)) if recent_posts else 0
     avg_like_rate = round(sum(eng_ratios) / len(eng_ratios), 2) if eng_ratios else 3.8
     computed_eng = round(min(14.5, max(1.8, avg_like_rate * 1.15)), 1) if eng_ratios else 4.0
+    extracted = _extract_contacts_from_text("\n".join(desc_chunks))
     return {
         "recent_posts": recent_posts,
         "avg_recent_views": avg_views,
         "engagement_rate": computed_eng,
+        "contact_email": extracted["contact_email"],
+        "instagram_handle": extracted["instagram_handle"],
+        "instagram_url": extracted["instagram_url"],
     }
+
+
+def _search_sync_wikidata_instagram(query_text: str, max_results: int = 3) -> List[Dict[str, Any]]:
+    """Query official Wikidata API for verified Instagram (P2003) & YouTube (P2397) creator handles."""
+    url = f"https://www.wikidata.org/w/api.php?action=wbsearchentities&search={urllib.parse.quote(query_text.strip())}&language=en&format=json&limit={max_results}"
+    req = urllib.request.Request(url, headers={"User-Agent": "InfluenceHub/3.0 (https://influencehub-web.onrender.com)"})
+    res = json.loads(urllib.request.urlopen(req, timeout=6).read())
+    results: List[Dict[str, Any]] = []
+    for item in res.get("search", []):
+        qid = item.get("id")
+        if not qid:
+            continue
+        try:
+            ent_url = f"https://www.wikidata.org/wiki/Special:EntityData/{qid}.json"
+            ent = json.loads(urllib.request.urlopen(urllib.request.Request(ent_url, headers={"User-Agent": "InfluenceHub/3.0"}), timeout=6).read())
+            claims = ent.get("entities", {}).get(qid, {}).get("claims", {})
+            ig_vals = [c["mainsnak"]["datavalue"]["value"] for c in claims.get("P2003", []) if "datavalue" in c.get("mainsnak", {})]
+            yt_vals = [c["mainsnak"]["datavalue"]["value"] for c in claims.get("P2397", []) if "datavalue" in c.get("mainsnak", {})]
+            if ig_vals:
+                ig_handle = ig_vals[0]
+                yt_cid = yt_vals[0] if yt_vals else None
+                results.append(
+                    {
+                        "id": f"ig-{ig_handle.lower()}",
+                        "channel_id": yt_cid or f"IG:{ig_handle}",
+                        "name": item.get("label", ig_handle),
+                        "handle": f"@{ig_handle}",
+                        "platform": "instagram",
+                        "platforms": ["instagram", "youtube"] if yt_cid else ["instagram"],
+                        "official_url": f"https://www.instagram.com/{ig_handle}/",
+                        "social_links": {
+                            "instagram": f"https://www.instagram.com/{ig_handle}/",
+                            **({"youtube": f"https://www.youtube.com/channel/{yt_cid}"} if yt_cid else {}),
+                        },
+                        "instagram_handle": ig_handle,
+                        "bio": item.get("description", "Verified Creator via Wikidata Registry"),
+                        "followers": 0,
+                        "is_wikidata": True,
+                    }
+                )
+        except Exception:
+            continue
+    return results
 
 
 def _search_sync_youtube_channels(query_text: str, max_results: int = 6) -> List[Dict[str, Any]]:
@@ -933,7 +1038,7 @@ async def search_and_index_live_creators(
 
     async def _enrich_and_save(ch: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         async with sem:
-            rss_data = {"recent_posts": [], "avg_recent_views": 0, "engagement_rate": 4.2}
+            rss_data = {"recent_posts": [], "avg_recent_views": 0, "engagement_rate": 4.2, "contact_email": None, "instagram_handle": None, "instagram_url": None}
             try:
                 rss_data = await asyncio.to_thread(_fetch_sync_rss_only, ch["channel_id"])
             except Exception:
@@ -944,14 +1049,27 @@ async def search_and_index_live_creators(
             inferred_niche = niche_hint if niche_hint and niche_hint.lower() != "all" else f"{query_text.title()} Creator"
             inferred_country = country_hint if country_hint and country_hint.lower() != "all" else "India / Global"
 
+            bio_contacts = _extract_contacts_from_text(ch.get("bio", ""))
+            contact_email = rss_data.get("contact_email") or bio_contacts.get("contact_email")
+            ig_handle = rss_data.get("instagram_handle") or bio_contacts.get("instagram_handle")
+            ig_url = rss_data.get("instagram_url") or bio_contacts.get("instagram_url")
+            social_links = {"youtube": ch["official_url"]}
+            platforms = ["youtube"]
+            if ig_url:
+                social_links["instagram"] = ig_url
+                platforms.append("instagram")
+
             doc = {
                 "id": f"yt-{ch['channel_id']}",
                 "channel_id": ch["channel_id"],
                 "name": ch["name"],
                 "handle": ch["handle"],
                 "platform": "youtube",
+                "platforms": platforms,
                 "official_url": ch["official_url"],
-                "social_links": {"youtube": ch["official_url"]},
+                "social_links": social_links,
+                "instagram_handle": ig_handle,
+                "contact_email": contact_email,
                 "avatar": ch.get("avatar", ""),
                 "bio": ch.get("bio", ""),
                 "niche": inferred_niche,
@@ -1013,4 +1131,50 @@ async def search_and_index_live_creators(
     for item in results:
         if item:
             created_docs.append(item)
+
+    # Also query Wikidata for verified Instagram handles matching this creator/personality
+    try:
+        wd_items = await asyncio.to_thread(_search_sync_wikidata_instagram, query_text, 2)
+        for wd in wd_items:
+            # Attach Instagram profile link to existing YouTube record if same creator
+            matched_yt = next(
+                (d for d in created_docs if wd.get("channel_id") and d.get("channel_id") == wd["channel_id"]),
+                None,
+            )
+            if matched_yt:
+                if wd.get("instagram_handle") and not matched_yt.get("instagram_handle"):
+                    matched_yt["instagram_handle"] = wd["instagram_handle"]
+                    matched_yt["social_links"]["instagram"] = wd["official_url"]
+                    if "instagram" not in matched_yt.get("platforms", []):
+                        matched_yt["platforms"].append("instagram")
+                    await db["influencers"].update_one(
+                        {"id": matched_yt["id"]},
+                        {"$set": {"instagram_handle": matched_yt["instagram_handle"], "social_links": matched_yt["social_links"], "platforms": matched_yt["platforms"]}},
+                    )
+            elif len(created_docs) < max_results:
+                ig_doc = {
+                    **wd,
+                    "niche": niche_hint if niche_hint and niche_hint.lower() != "all" else f"{query_text.title()} Creator",
+                    "location": country_hint if country_hint and country_hint.lower() != "all" else "India",
+                    "city": "India",
+                    "country": "India",
+                    "language": "Hindi / English",
+                    "video_count": 0,
+                    "avg_recent_views": 0,
+                    "engagement_rate": 4.2,
+                    "authenticity_score": 0.92,
+                    "content_type": ["reel", "post"],
+                    "past_brands": [],
+                    "estimated_cost": 400,
+                    "estimated_cost_inr": 33200,
+                    "recent_posts": [],
+                    "last_synced_at": now_iso,
+                    "data_source": "wikidata_verified_instagram",
+                    "pricing_is_estimate": True,
+                }
+                await db["influencers"].update_one({"id": ig_doc["id"]}, {"$setOnInsert": ig_doc}, upsert=True)
+                created_docs.append(ig_doc)
+    except Exception:
+        pass
+
     return created_docs

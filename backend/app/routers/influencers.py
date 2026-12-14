@@ -115,6 +115,10 @@ def _score_creator(inf: Dict[str, Any], req: RecommendationRequest) -> Dict[str,
         "channel_id": inf.get("channel_id", ""),
         "official_url": inf.get("official_url", ""),
         "social_links": inf.get("social_links", {}),
+        "platforms": inf.get("platforms") or [inf.get("platform", "youtube")],
+        "instagram_handle": inf.get("instagram_handle"),
+        "contact_email": inf.get("contact_email"),
+        "recent_posts": inf.get("recent_posts", []),
         "last_synced_at": inf.get("last_synced_at"),
     }
 
@@ -142,7 +146,19 @@ async def search_influencers(
     query: Dict[str, Any] = {}
 
     if platform and platform.lower() != "all":
-        query["platform"] = {"$regex": f"^{platform.strip()}$", "$options": "i"}
+        plat = platform.strip().lower()
+        if plat == "instagram":
+            query["$and"] = query.get("$and", []) + [
+                {
+                    "$or": [
+                        {"platform": {"$regex": "^instagram$", "$options": "i"}},
+                        {"platforms": "instagram"},
+                        {"social_links.instagram": {"$exists": True, "$ne": None, "$ne": ""}},
+                    ]
+                }
+            ]
+        else:
+            query["platform"] = {"$regex": f"^{plat}$", "$options": "i"}
     if niche and niche.lower() != "all":
         query["niche"] = {"$regex": niche.strip(), "$options": "i"}
     if country and country.lower() != "all":
