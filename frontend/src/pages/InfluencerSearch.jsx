@@ -80,10 +80,16 @@ const InfluencerSearch = () => {
       if (filters.maxFollowers) params.append('max_followers', filters.maxFollowers)
       if (filters.minEngagement) params.append('min_engagement', filters.minEngagement)
       if (filters.maxCostInr) params.append('max_cost_inr', filters.maxCostInr)
-      if (searchTerm.trim()) params.append('q', searchTerm.trim())
+      if (searchTerm.trim()) {
+        params.append('q', searchTerm.trim())
+        params.append('live_search', 'true')
+      }
 
       const data = await apiCall(`/influencers?${params.toString()}`)
       if (data.success) {
+        if (data.live_discovered > 0) {
+          toast.success(`Found ${data.live_discovered} live creators from YouTube and saved to MongoDB!`)
+        }
         const sorted = [...data.data].sort((a, b) => {
           if (sortBy === 'followers') return b.followers - a.followers
           if (sortBy === 'engagement_rate') return b.engagement_rate - a.engagement_rate
@@ -199,20 +205,31 @@ const InfluencerSearch = () => {
 
   const handleLookupCreator = async (e) => {
     e.preventDefault()
-    if (!lookupHandle.trim()) return
+    const clean = lookupHandle.trim()
+    if (!clean) return
     setLookingUp(true)
     try {
-      const res = await apiCall('/influencers/lookup', {
-        method: 'POST',
-        body: JSON.stringify({ handle: lookupHandle.trim() })
-      })
-      if (res.success && res.creator) {
-        toast.success(`Loaded ${res.creator.name} (${res.creator.handle}) live!`)
-        setLookupHandle('')
-        await searchInfluencers()
+      if (clean.startsWith('@') || clean.startsWith('http') || clean.startsWith('UC')) {
+        const res = await apiCall('/influencers/lookup', {
+          method: 'POST',
+          body: JSON.stringify({ handle: clean })
+        })
+        if (res.success && res.creator) {
+          toast.success(`Loaded ${res.creator.name} (${res.creator.handle}) live!`)
+          setLookupHandle('')
+          await searchInfluencers()
+        }
+      } else {
+        const res = await apiCall(`/influencers/live-search?q=${encodeURIComponent(clean)}`)
+        if (res.success && Array.isArray(res.data)) {
+          toast.success(`Found ${res.data.length} live creators matching "${clean}"!`)
+          setInfluencers(res.data)
+          setSearchTerm('')
+          setAiMode(false)
+        }
       }
     } catch (err) {
-      toast.error(err.message || 'Could not resolve creator handle')
+      toast.error(err.message || 'Could not resolve creator query')
     } finally {
       setLookingUp(false)
     }
@@ -430,20 +447,20 @@ const InfluencerSearch = () => {
           </div>
         </div>
 
-        {/* Live Handle Resolver Bar */}
+        {/* Universal Real-Time Creator Search Bar */}
         <form
           onSubmit={handleLookupCreator}
-          className="bg-white border border-zinc-200 rounded-2xl p-4 mb-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shadow-xs"
+          className="bg-white border border-blue-200 rounded-2xl p-4 mb-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shadow-xs"
         >
-          <div className="flex items-center gap-2 text-xs font-semibold text-zinc-700 shrink-0">
-            <PlusCircle className="w-4 h-4 text-emerald-600" />
-            <span>Fetch Real Creator Live:</span>
+          <div className="flex items-center gap-2 text-xs font-semibold text-zinc-800 shrink-0">
+            <PlusCircle className="w-4 h-4 text-blue-600" />
+            <span>Universal Live Search:</span>
           </div>
           <input
             type="text"
             value={lookupHandle}
             onChange={(e) => setLookupHandle(e.target.value)}
-            placeholder="Enter any YouTube @handle or URL (e.g., @MrBeast, @SandeepSeminars, @flyingbeast320)"
+            placeholder="Type ANY creator name, niche, or @handle (e.g., Dhruv Rathee, Sandeep Maheshwari, Beauty India)..."
             className="input-field py-2 text-sm flex-1"
           />
           <button
@@ -451,7 +468,7 @@ const InfluencerSearch = () => {
             disabled={lookingUp || !lookupHandle.trim()}
             className="btn-primary py-2 px-4 text-xs sm:text-sm whitespace-nowrap disabled:opacity-50"
           >
-            {lookingUp ? 'Fetching Live...' : 'Fetch & Add Live'}
+            {lookingUp ? 'Searching Live...' : 'Search Live Creators'}
           </button>
         </form>
 

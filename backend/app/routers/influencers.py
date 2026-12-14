@@ -4,7 +4,11 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from ..database import get_db
-from ..services.live_creators import lookup_and_upsert_creator, sync_creators_with_live_feeds
+from ..services.live_creators import (
+    lookup_and_upsert_creator,
+    search_and_index_live_creators,
+    sync_creators_with_live_feeds,
+)
 
 router = APIRouter(tags=["influencers"])
 
@@ -129,10 +133,11 @@ async def search_influencers(
     min_engagement: Optional[float] = None,
     max_cost_inr: Optional[float] = None,
     q: Optional[str] = None,
+    live_search: bool = True,
     page: int = 1,
     limit: int = 24,
 ):
-    """Search, filter, and paginate influencers from MongoDB with transparent data provenance."""
+    """Search, filter, and paginate influencers from MongoDB with automatic live YouTube fallback."""
     db = await get_db()
     query: Dict[str, Any] = {}
 
@@ -190,6 +195,27 @@ async def search_influencers(
         .to_list(length=safe_limit)
     )
 
+    live_discovered = 0
+    if q and q.strip() and live_search and len(docs) < 4 and safe_page == 1:
+        try:
+            newly_found = await search_and_index_live_creators(
+                db,
+                query_text=q.strip(),
+                niche_hint=niche or "Creator",
+                country_hint=country or "India",
+                max_results=6,
+            )
+            if newly_found:
+                live_discovered = len(newly_found)
+                seen_ids = {d["id"] for d in docs}
+                for nf in newly_found:
+                    if nf["id"] not in seen_ids:
+                        docs.append(nf)
+                        seen_ids.add(nf["id"])
+                total = max(total, len(docs))
+        except Exception:
+            pass
+
     dummy_req = RecommendationRequest()
     results = [_score_creator(inf, dummy_req) for inf in docs]
 
@@ -197,6 +223,7 @@ async def search_influencers(
         "success": True,
         "message": f"Found {total} influencers",
         "data": results,
+        "live_discovered": live_discovered,
         "pagination": {
             "total": total,
             "page": safe_page,
@@ -205,6 +232,29 @@ async def search_influencers(
         },
         "data_source": "youtube_public_live_feed" if any(r.get("data_source") == "youtube_public_live_feed" for r in results) else "youtube_public_registry",
     }
+
+
+@router.get("/api/influencers/live-search")
+async def universal_live_search(q: str, niche: str = "Creator", country: str = "India", limit: int = 6):
+    """Explicit universal real-time creator search across YouTube Channels -> MongoDB."""
+    db = await get_db()
+    clean_q = (q or "").strip()
+    if len(clean_q) < 2:
+        raise HTTPException(status_code=400, detail="Enter at least 2 characters to search live creators")
+    try:
+        found = await search_and_index_live_creators(
+            db, query_text=clean_q, niche_hint=niche, country_hint=country, max_results=min(max(limit, 1), 10)
+        )
+        dummy_req = RecommendationRequest()
+        return {
+            "success": True,
+            "query": clean_q,
+            "count": len(found),
+            "data": [_score_creator(d, dummy_req) for d in found],
+            "data_source": "youtube_public_live_feed",
+        }
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Live creator search unavailable: {exc}")
 
 
 @router.post("/api/influencers/live-sync")
