@@ -54,22 +54,63 @@ const AppShell = ({ children }) => {
     return '/company-dashboard'
   })()
 
-  const navItems = [
-    { path: roleHome, label: 'Overview', icon: LayoutDashboard },
-    { path: '/search', label: 'Discover Creators', icon: Users },
-    { path: '/ai-tools', label: 'Creator Intelligence', icon: Shield },
-    { path: '/setup', label: 'Campaign Studio', icon: Megaphone },
-    { path: '/marketplace', label: 'Marketplace', icon: Store },
-    { path: '/copilot', label: 'AI Copilot', icon: Sparkles },
-    { path: '/analytics', label: 'Analytics', icon: BarChart3 },
-    { path: '/content-studio', label: 'Content Studio', icon: FileEdit },
-    { path: '/messages', label: 'Messages', icon: MessageSquare },
-    { path: '/calendar', label: 'Calendar', icon: CalendarIcon },
-    { path: '/billing?tab=contracts', matchPath: '/billing', label: 'Contracts', icon: FileText },
-    { path: '/billing?tab=invoices', label: 'Payments', icon: CreditCard },
-    { path: '/reports', label: 'Reports', icon: FileBarChart },
-    { path: '/settings', label: 'Settings', icon: Settings }
-  ]
+  const navItems = (() => {
+    const role = user?.userType || 'company'
+    if (role === 'influencer') {
+      return [
+        { path: roleHome, label: 'Creator Overview', icon: LayoutDashboard },
+        { path: '/ai-tools', label: 'Creator AI & Rate Card', icon: Sparkles },
+        { path: '/marketplace', label: 'Browse Brand Briefs', icon: Store },
+        { path: '/portfolios', label: 'Creator Media Kits', icon: Users },
+        { path: '/content-studio', label: 'Deliverable Studio', icon: FileEdit },
+        { path: '/messages', label: 'Messages', icon: MessageSquare },
+        { path: '/calendar', label: 'Schedule', icon: CalendarIcon },
+        { path: '/billing?tab=contracts', matchPath: '/billing', label: 'Contracts', icon: FileText },
+        { path: '/billing?tab=invoices', label: 'INR Payouts', icon: CreditCard },
+        { path: '/settings', label: 'Settings', icon: Settings }
+      ]
+    }
+    if (role === 'agency') {
+      return [
+        { path: roleHome, label: 'Agency Overview', icon: LayoutDashboard },
+        { path: '/search', label: 'Discover Creators', icon: Users },
+        { path: '/setup', label: 'Campaign Studio', icon: Megaphone },
+        { path: '/ai-tools', label: 'AI Intelligence', icon: Shield },
+        { path: '/copilot', label: 'AI Copilot', icon: Sparkles },
+        { path: '/analytics', label: 'Analytics', icon: BarChart3 },
+        { path: '/billing?tab=contracts', matchPath: '/billing', label: 'Contracts', icon: FileText },
+        { path: '/billing?tab=invoices', label: 'INR Invoices', icon: CreditCard },
+        { path: '/reports', label: 'Reports', icon: FileBarChart },
+        { path: '/settings', label: 'Settings', icon: Settings }
+      ]
+    }
+    if (role === 'admin') {
+      return [
+        { path: roleHome, label: 'Admin Console', icon: ShieldCheck },
+        { path: '/search', label: 'Verified Creators', icon: Users },
+        { path: '/ai-tools', label: 'AI Intelligence', icon: Shield },
+        { path: '/analytics', label: 'Analytics', icon: BarChart3 },
+        { path: '/reports', label: 'Reports', icon: FileBarChart },
+        { path: '/settings', label: 'Settings', icon: Settings }
+      ]
+    }
+    return [
+      { path: roleHome, label: 'Brand Overview', icon: LayoutDashboard },
+      { path: '/search', label: 'Discover Creators', icon: Users },
+      { path: '/ai-tools', label: 'AI Intelligence', icon: Shield },
+      { path: '/setup', label: 'Campaign Studio', icon: Megaphone },
+      { path: '/marketplace', label: 'Marketplace', icon: Store },
+      { path: '/copilot', label: 'AI Copilot', icon: Sparkles },
+      { path: '/analytics', label: 'Analytics', icon: BarChart3 },
+      { path: '/content-studio', label: 'Content Approvals', icon: FileEdit },
+      { path: '/messages', label: 'Messages', icon: MessageSquare },
+      { path: '/calendar', label: 'Calendar', icon: CalendarIcon },
+      { path: '/billing?tab=contracts', matchPath: '/billing', label: 'Contracts', icon: FileText },
+      { path: '/billing?tab=invoices', label: 'INR Billing', icon: CreditCard },
+      { path: '/reports', label: 'Reports', icon: FileBarChart },
+      { path: '/settings', label: 'Settings', icon: Settings }
+    ]
+  })()
 
   useEffect(() => {
     if (!user) return
@@ -169,11 +210,11 @@ const AppShell = ({ children }) => {
               </div>
             </div>
             <Link
-              to="/dashboard"
+              to="/"
               onClick={() => isMobile && setMobileOpen(false)}
               className="text-[11px] font-medium text-indigo-600 hover:underline shrink-0"
             >
-              Switch
+              Home
             </Link>
           </div>
         </div>

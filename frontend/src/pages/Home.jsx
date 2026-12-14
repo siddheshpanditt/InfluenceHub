@@ -288,7 +288,7 @@ const Home = () => {
               id: 'discovery',
               icon: Search,
               title: 'AI Influencer Discovery',
-              desc: 'Filter creators by country, city, language, engagement rate, content type, and INR/USD budget with transparent AI match explanations.'
+              desc: 'Filter creators by country, city, language, engagement rate, content type, and INR (₹) budget with transparent AI match explanations.'
             },
             {
               id: 'intelligence',

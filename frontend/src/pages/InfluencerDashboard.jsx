@@ -12,9 +12,10 @@ import {
   Pie,
   Cell
 } from 'recharts'
-import { Star, DollarSign, MessageSquare, TrendingUp, Calendar, CheckCircle, RefreshCw } from 'lucide-react'
+import { Star, IndianRupee, MessageSquare, TrendingUp, Calendar, CheckCircle, RefreshCw, Sparkles, Store, FileEdit } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { apiCall } from '../utils/api'
+import { apiCall, formatCurrency } from '../utils/api'
 
 const InfluencerDashboard = () => {
   const [activeCollaborations, setActiveCollaborations] = useState([])
@@ -103,28 +104,38 @@ const InfluencerDashboard = () => {
             <h1 className="text-3xl font-bold text-slate-900 mb-2">Influencer Dashboard</h1>
             <p className="text-slate-600">Track your live collaborations and earnings</p>
           </div>
-          <button
-            onClick={loadDashboard}
-            className="flex items-center space-x-2 px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 font-medium text-sm"
-          >
-            <RefreshCw className="w-4 h-4" />
-            <span>Refresh</span>
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <Link to="/ai-tools" className="btn-primary gap-1.5 text-xs sm:text-sm">
+              <Sparkles className="w-4 h-4" />
+              <span>Rate Card &amp; Script AI</span>
+            </Link>
+            <Link to="/marketplace" className="btn-secondary gap-1.5 text-xs sm:text-sm">
+              <Store className="w-4 h-4" />
+              <span>Brand Briefs</span>
+            </Link>
+            <button
+              onClick={loadDashboard}
+              className="flex items-center space-x-2 px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 font-medium text-xs sm:text-sm"
+            >
+              <RefreshCw className="w-4 h-4" />
+              <span>Refresh</span>
+            </button>
+          </div>
         </div>
 
-        {/* Earnings Overview */}
+        {/* Earnings Overview (INR) */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
           <motion.div className="modern-card p-6" whileHover={{ scale: 1.02 }}>
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-slate-600 text-sm">This Month</p>
-                <p className="text-2xl font-bold text-slate-900">${earnings.thisMonth?.toLocaleString()}</p>
+                <p className="text-slate-600 text-sm">This Month (INR)</p>
+                <p className="text-2xl font-bold text-slate-900 tabular-nums">{formatCurrency(earnings.thisMonth)}</p>
                 <p className="text-green-600 text-xs flex items-center mt-1">
                   <TrendingUp className="w-3 h-3 mr-1" />
                   Live DB tracked
                 </p>
               </div>
-              <DollarSign className="w-8 h-8 text-green-600" />
+              <IndianRupee className="w-8 h-8 text-green-600" />
             </div>
           </motion.div>
 
@@ -132,7 +143,7 @@ const InfluencerDashboard = () => {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-slate-600 text-sm">Total Earned</p>
-                <p className="text-2xl font-bold text-slate-900">${earnings.total?.toLocaleString()}</p>
+                <p className="text-2xl font-bold text-slate-900 tabular-nums">{formatCurrency(earnings.total)}</p>
               </div>
               <Star className="w-8 h-8 text-yellow-600" />
             </div>
@@ -142,7 +153,7 @@ const InfluencerDashboard = () => {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-slate-600 text-sm">Active Campaigns</p>
-                <p className="text-2xl font-bold text-slate-900">
+                <p className="text-2xl font-bold text-slate-900 tabular-nums">
                   {activeCollaborations.filter((c) => c.status === 'active').length}
                 </p>
               </div>
@@ -153,18 +164,52 @@ const InfluencerDashboard = () => {
           <motion.div className="modern-card p-6" whileHover={{ scale: 1.02 }}>
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-slate-600 text-sm">Pending Payment</p>
-                <p className="text-2xl font-bold text-slate-900">${earnings.pending?.toLocaleString()}</p>
+                <p className="text-slate-600 text-sm">Pending Payout</p>
+                <p className="text-2xl font-bold text-slate-900 tabular-nums">{formatCurrency(earnings.pending)}</p>
               </div>
               <Calendar className="w-8 h-8 text-orange-600" />
             </div>
           </motion.div>
         </div>
 
+        {/* Creator Toolkit Shortcuts */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+          <Link to="/ai-tools" className="modern-card p-4 hover:border-indigo-300 transition-colors flex items-center justify-between">
+            <div>
+              <p className="text-sm font-semibold text-slate-900">Creator Rate Card (₹ INR)</p>
+              <p className="text-xs text-slate-500 mt-0.5">Quote fair Reel, Shorts &amp; Integration pricing + GST</p>
+            </div>
+            <IndianRupee className="w-5 h-5 text-indigo-600 shrink-0" />
+          </Link>
+          <Link to="/ai-tools" className="modern-card p-4 hover:border-indigo-300 transition-colors flex items-center justify-between">
+            <div>
+              <p className="text-sm font-semibold text-slate-900">Hinglish / English Script AI</p>
+              <p className="text-xs text-slate-500 mt-0.5">Generate 3s video hooks &amp; sponsored script flows</p>
+            </div>
+            <Sparkles className="w-5 h-5 text-rose-600 shrink-0" />
+          </Link>
+          <Link to="/content-studio" className="modern-card p-4 hover:border-indigo-300 transition-colors flex items-center justify-between">
+            <div>
+              <p className="text-sm font-semibold text-slate-900">Deliverable Studio</p>
+              <p className="text-xs text-slate-500 mt-0.5">Submit campaign Reel links &amp; track brand approvals</p>
+            </div>
+            <FileEdit className="w-5 h-5 text-emerald-600 shrink-0" />
+          </Link>
+        </div>
+
         {/* Main Content */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 modern-card p-6">
             <h2 className="text-xl font-bold text-slate-900 mb-4">Collaborations ({activeCollaborations.length})</h2>
+            {activeCollaborations.length === 0 ? (
+              <div className="text-center py-10 border border-dashed border-slate-200 rounded-xl bg-slate-50/70">
+                <p className="text-sm font-medium text-slate-700 mb-1">No active brand deals yet</p>
+                <p className="text-xs text-slate-500 mb-4">Apply to open Indian D2C &amp; Tech brand campaigns in the Marketplace.</p>
+                <Link to="/marketplace" className="btn-primary text-xs px-4 py-2">
+                  Explore Brand Briefs
+                </Link>
+              </div>
+            ) : (
             <div className="space-y-4">
               {activeCollaborations.map((collab) => (
                 <motion.div
@@ -181,7 +226,7 @@ const InfluencerDashboard = () => {
                       <span className={`px-2 py-1 rounded text-xs font-medium ${getStatusColor(collab.status)}`}>
                         {collab.status}
                       </span>
-                      <p className="text-lg font-bold text-slate-900 mt-1">${collab.payment}</p>
+                      <p className="text-lg font-bold text-slate-900 mt-1 tabular-nums">{formatCurrency(collab.payment)}</p>
                     </div>
                   </div>
 
@@ -252,6 +297,7 @@ const InfluencerDashboard = () => {
                 </motion.div>
               ))}
             </div>
+            )}
           </div>
 
           <div className="modern-card p-6">
@@ -271,7 +317,7 @@ const InfluencerDashboard = () => {
                       <Cell key={`cell-${index}`} fill={entry.color} />
                     ))}
                   </Pie>
-                  <Tooltip formatter={(value) => `$${value}`} />
+                  <Tooltip formatter={(value) => formatCurrency(value)} />
                 </PieChart>
               </ResponsiveContainer>
             </div>
@@ -283,7 +329,7 @@ const InfluencerDashboard = () => {
                     <div className="w-3 h-3 rounded-full" style={{ backgroundColor: item.color }}></div>
                     <span className="text-sm text-slate-600">{item.name}</span>
                   </div>
-                  <span className="text-sm font-medium">${item.value}</span>
+                  <span className="text-sm font-medium tabular-nums">{formatCurrency(item.value)}</span>
                 </div>
               ))}
             </div>

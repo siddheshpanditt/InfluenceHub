@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { FileText, CreditCard, CheckCircle, Plus, ShieldCheck, X } from 'lucide-react'
 import toast from 'react-hot-toast'
-import { apiCall } from '../utils/api'
+import { apiCall, formatCurrency } from '../utils/api'
 import { useAuth } from '../contexts/AuthContext'
 
 const BillingContracts = () => {
@@ -14,7 +14,7 @@ const BillingContracts = () => {
   const [contractForm, setContractForm] = useState({
     campaign_name: '',
     influencer_name: '',
-    amount: 5000,
+    amount: 25000,
     currency: 'INR',
     deliverables: '2 Instagram Reels, 3 Stories'
   })
@@ -160,8 +160,8 @@ const BillingContracts = () => {
                     ))}
                   </div>
                   <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-sm">
-                    <span className="font-bold text-slate-900">
-                      {c.currency} {c.amount?.toLocaleString()}
+                    <span className="font-bold text-slate-900 tabular-nums">
+                      {formatCurrency(c.amount || 0)}
                     </span>
                     {c.status !== 'signed' ? (
                       <button
@@ -209,15 +209,15 @@ const BillingContracts = () => {
                   <div className="grid grid-cols-3 gap-2 text-xs bg-slate-50 p-3 rounded-lg">
                     <div>
                       <p className="text-slate-500">Subtotal</p>
-                      <p className="font-semibold">{inv.currency} {inv.subtotal}</p>
+                      <p className="font-semibold tabular-nums">{formatCurrency(inv.subtotal || 0)}</p>
                     </div>
                     <div>
                       <p className="text-slate-500">GST ({Math.round(inv.tax_rate * 100)}%)</p>
-                      <p className="font-semibold">{inv.currency} {inv.tax_amount}</p>
+                      <p className="font-semibold tabular-nums">{formatCurrency(inv.tax_amount || 0)}</p>
                     </div>
                     <div>
                       <p className="text-slate-500">Total</p>
-                      <p className="font-bold text-slate-900">{inv.currency} {inv.total}</p>
+                      <p className="font-bold text-slate-900 tabular-nums">{formatCurrency(inv.total || 0)}</p>
                     </div>
                   </div>
                   {inv.status === 'pending' && (

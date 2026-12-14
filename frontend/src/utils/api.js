@@ -11,10 +11,11 @@ export const formatNumber = (num) => {
   return num.toString()
 }
 
-export const formatCurrency = (amount) => {
-  return new Intl.NumberFormat('en-US', {
+export const formatCurrency = (amount, currency = 'INR') => {
+  return new Intl.NumberFormat('en-IN', {
     style: 'currency',
-    currency: 'USD'
+    currency,
+    maximumFractionDigits: 0
   }).format(amount || 0)
 }
 

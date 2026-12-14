@@ -421,7 +421,7 @@ const Marketplace = () => {
     const [form, setForm] = useState({
       name: user?.company || user?.name || '',
       industry: 'Beauty & Skincare',
-      budget_range: '$500-2000',
+      budget_range: '₹15,000 - ₹50,000',
       requirements: '',
       description: '',
       campaign_type: 'Sponsored Content',

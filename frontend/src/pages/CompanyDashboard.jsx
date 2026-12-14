@@ -272,6 +272,15 @@ const CompanyDashboard = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           <div className="modern-card p-5 sm:p-6">
             <h2 className="text-xl font-bold text-slate-900 mb-4">Your Campaigns ({activeCampaigns.length})</h2>
+            {activeCampaigns.length === 0 ? (
+              <div className="text-center py-8 border border-dashed border-slate-200 rounded-xl bg-slate-50/70">
+                <p className="text-sm font-medium text-slate-700 mb-2">No campaigns launched yet</p>
+                <p className="text-xs text-slate-500 mb-4">Launch your first creator campaign or discover live YouTube creators.</p>
+                <Link to="/setup" className="btn-primary text-xs px-4 py-2">
+                  Create First Campaign
+                </Link>
+              </div>
+            ) : (
             <div className="space-y-4">
               {activeCampaigns.map((campaign) => {
                 const full = fullCampaigns.find((fc) => fc.id === campaign.id)
@@ -325,14 +334,15 @@ const CompanyDashboard = () => {
                         <p className="font-medium">{campaign.roi}x</p>
                       </div>
                       <div>
-                        <p className="text-slate-600 text-xs">Budget</p>
-                        <p className="font-medium">${((campaign.budget || 0) / 1000).toFixed(0)}K</p>
+                        <p className="text-slate-600 text-xs">Budget (INR)</p>
+                        <p className="font-medium tabular-nums">₹{(campaign.budget || 0).toLocaleString('en-IN')}</p>
                       </div>
                     </div>
                   </motion.div>
                 )
               })}
             </div>
+            )}
           </div>
 
           <div className="modern-card p-5 sm:p-6">

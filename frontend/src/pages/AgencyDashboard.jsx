@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
-import { Building2, Plus, Users, DollarSign, TrendingUp, Mail, X } from 'lucide-react'
+import { Building2, Plus, Users, IndianRupee, TrendingUp, Mail, X } from 'lucide-react'
 import toast from 'react-hot-toast'
-import { apiCall } from '../utils/api'
+import { apiCall, formatCurrency } from '../utils/api'
 
 const AgencyDashboard = () => {
   const [clients, setClients] = useState([])
@@ -10,7 +10,7 @@ const AgencyDashboard = () => {
   const [form, setForm] = useState({
     brand_name: '',
     industry: '',
-    monthly_retainer: 2500,
+    monthly_retainer: 25000,
     contact_email: ''
   })
 
@@ -84,10 +84,10 @@ const AgencyDashboard = () => {
           </div>
           <div className="modern-card p-6 flex items-center justify-between">
             <div>
-              <p className="text-sm text-slate-600">Monthly Retainers</p>
-              <p className="text-2xl font-bold text-slate-900">${totalRetainer.toLocaleString()}</p>
+              <p className="text-sm text-slate-600">Monthly Retainers (INR)</p>
+              <p className="text-2xl font-bold text-slate-900 tabular-nums">{formatCurrency(totalRetainer)}</p>
             </div>
-            <DollarSign className="w-8 h-8 text-emerald-600" />
+            <IndianRupee className="w-8 h-8 text-emerald-600" />
           </div>
           <div className="modern-card p-6 flex items-center justify-between">
             <div>
@@ -115,7 +115,7 @@ const AgencyDashboard = () => {
               <div className="space-y-2 text-sm text-slate-700 mb-4">
                 <div className="flex justify-between">
                   <span className="text-slate-500">Retainer:</span>
-                  <span className="font-semibold">${(client.monthly_retainer || 0).toLocaleString()}/mo</span>
+                  <span className="font-semibold tabular-nums">{formatCurrency(client.monthly_retainer || 0)}/mo</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500">Active Campaigns:</span>
@@ -165,7 +165,7 @@ const AgencyDashboard = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Monthly Retainer ($)</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Monthly Retainer (₹ INR)</label>
                   <input
                     type="number"
                     min="0"

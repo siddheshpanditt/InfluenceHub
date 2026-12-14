@@ -97,8 +97,8 @@ const ReportsPage = () => {
                     <td className="py-3.5 pr-4">
                       <Badge variant={c.status === 'active' ? 'success' : 'warning'}>{c.status}</Badge>
                     </td>
-                    <td className="py-3.5 pr-4">${(c.budget || 0).toLocaleString()}</td>
-                    <td className="py-3.5 pr-4">${(c.spent || 0).toLocaleString()}</td>
+                    <td className="py-3.5 pr-4">₹{(c.budget || 0).toLocaleString('en-IN')}</td>
+                    <td className="py-3.5 pr-4">₹{(c.spent || 0).toLocaleString('en-IN')}</td>
                     <td className="py-3.5 pr-4">{(c.reach || 0).toLocaleString()}</td>
                     <td className="py-3.5 font-semibold text-indigo-700">{c.roi}x</td>
                   </tr>

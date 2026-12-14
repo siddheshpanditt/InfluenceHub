@@ -170,6 +170,36 @@ async def test_discovery_fraud_and_copilot():
         assert prop_res.status_code == 200
         assert prop_res.json()["requires_confirmation"] is True
 
+        # Creator Rate Card (INR) & Script Studio + INR ROI Forecaster + Live Competitor Benchmark
+        rc_res = await client.post(
+            "/api/ai/rate-card-calculator",
+            json={"followers": 150000, "engagement_rate": 5.0, "platform": "youtube", "niche": "technology"},
+        )
+        assert rc_res.status_code == 200
+        assert rc_res.json()["rate_card"]["currency"] == "INR"
+        assert rc_res.json()["rate_card"]["integrated_mention_inr"] >= 3500
+
+        sc_res = await client.post(
+            "/api/ai/script-generator",
+            json={"product": "Noise ColorFit Smartwatch", "platform": "YouTube Shorts / Reel", "language": "Hinglish"},
+        )
+        assert sc_res.status_code == 200
+        assert "Noise ColorFit" in sc_res.json()["script"]["hook"]
+
+        roi_res = await client.post(
+            "/api/ai/roi-calculator",
+            json={"budget": 50000, "reach": 250000, "conversion_rate": 2.0, "avg_order_value": 1200},
+        )
+        assert roi_res.status_code == 200
+        assert roi_res.json()["calculations"]["currency"] == "INR"
+
+        comp_res = await client.post(
+            "/api/ai/competitor-analyzer",
+            json={"username": "@TechBurner"},
+        )
+        assert comp_res.status_code == 200
+        assert comp_res.json()["analysis"]["competitor_profile"]["channel_id"] == "UCXUJJNoP1QupwsYIWFXmsZg"
+
 
 @pytest.mark.anyio
 async def test_campaign_studio_contracts_billing_and_agency():

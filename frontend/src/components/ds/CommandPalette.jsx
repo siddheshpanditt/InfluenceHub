@@ -21,15 +21,15 @@ import {
 const COMMAND_ITEMS = [
   { label: 'Overview Dashboard', path: '/', category: 'Navigation', icon: LayoutDashboard },
   { label: 'Discover Creators', path: '/search', category: 'Discovery', icon: Users },
-  { label: 'Creator Intelligence & Fraud', path: '/ai-tools', category: 'Intelligence', icon: Shield },
+  { label: 'Creator AI & Rate Card (₹)', path: '/ai-tools', category: 'Intelligence', icon: Shield },
   { label: 'Campaign Studio', path: '/setup', category: 'Campaigns', icon: Megaphone },
-  { label: 'Marketplace', path: '/marketplace', category: 'Marketplace', icon: Store },
+  { label: 'Marketplace & Briefs', path: '/marketplace', category: 'Marketplace', icon: Store },
   { label: 'AI Campaign Copilot', path: '/copilot', category: 'AI Workspace', icon: Sparkles },
   { label: 'Analytics & ROI', path: '/analytics', category: 'Analytics', icon: BarChart3 },
-  { label: 'Content Studio', path: '/content-studio', category: 'Content', icon: FileEdit },
+  { label: 'Content & Deliverable Studio', path: '/content-studio', category: 'Content', icon: FileEdit },
   { label: 'Messages & Outreach', path: '/messages', category: 'Outreach', icon: MessageSquare },
   { label: 'Contracts', path: '/billing?tab=contracts', category: 'Legal', icon: FileText },
-  { label: 'Payments & Invoices', path: '/billing?tab=invoices', category: 'Billing', icon: CreditCard },
+  { label: 'INR Payments & GST Invoices', path: '/billing?tab=invoices', category: 'Billing', icon: CreditCard },
   { label: 'Executive Reports', path: '/reports', category: 'Reporting', icon: FileBarChart },
   { label: 'Profile & Settings', path: '/settings', category: 'Account', icon: Settings }
 ]
